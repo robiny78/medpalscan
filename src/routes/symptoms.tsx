@@ -1,0 +1,224 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { Mic, Loader2, ShieldAlert, Siren, Stethoscope, HeartHandshake, Phone } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { SpeakButton } from "@/components/speak-button";
+import { useAuth } from "@/hooks/use-auth";
+import { listMedicines } from "@/lib/cabinet";
+import { checkSymptoms } from "@/lib/med.functions";
+import { expiryStatus, medName, type SymptomAnalysis } from "@/lib/med-types";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/symptoms")({
+  head: () => ({
+    meta: [
+      { title: "MedScan — Symptom checker" },
+      { name: "description", content: "Pick your symptoms and see which medicines in your cabinet may be relevant." },
+      { property: "og:title", content: "MedScan — Symptom checker" },
+      { property: "og:description", content: "Preliminary, informational symptom check against your medicine cabinet." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: SymptomsPage,
+});
+
+const GROUPS: { title: string; chips: string[] }[] = [
+  { title: "Breathing & cough", chips: ["Dry cough", "Wet cough", "Sore throat", "Runny nose", "Short of breath"] },
+  { title: "Phlegm colour", chips: ["Clear phlegm", "White phlegm", "Yellow phlegm", "Green phlegm", "Blood in phlegm"] },
+  { title: "Fever & body", chips: ["Fever", "Chills", "Tiredness", "Dizziness", "Body aches"] },
+  { title: "Pain", chips: ["Headache", "Chest pain", "Stomach pain", "Joint pain", "Back pain"] },
+  { title: "Stomach", chips: ["Nausea", "Vomiting", "Diarrhoea", "Constipation", "Heartburn"] },
+];
+
+type SR = { start: () => void; stop: () => void; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; lang: string };
+
+function SymptomsPage() {
+  const { user } = useAuth();
+  const cab = useQuery({ queryKey: ["medicines", user?.id], queryFn: listMedicines, enabled: !!user });
+  const [picked, setPicked] = useState<string[]>([]);
+  const [details, setDetails] = useState("");
+  const [listening, setListening] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [res, setRes] = useState<SymptomAnalysis | null>(null);
+  const recRef = useRef<SR | null>(null);
+
+  const toggle = (c: string) => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
+
+  function voice() {
+    const W = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
+    const Ctor = W.SpeechRecognition || W.webkitSpeechRecognition;
+    if (!Ctor) return toast.error("Voice input isn't available in this browser. Please type instead.");
+    if (listening) return recRef.current?.stop();
+    const r = new Ctor();
+    r.lang = "en-US";
+    r.onresult = (e) => setDetails((d) => (d ? d + " " : "") + e.results[0][0].transcript);
+    r.onend = () => setListening(false);
+    recRef.current = r;
+    setListening(true);
+    r.start();
+  }
+
+  async function analyse() {
+    setLoading(true);
+    setRes(null);
+    try {
+      const cabinet = (cab.data ?? []).map((m) => ({
+        name: medName(m),
+        generic: m.generic_name,
+        strength: m.strength,
+        treats: m.treats,
+        is_antibiotic: m.is_antibiotic,
+        expired: expiryStatus(m.expiry_date) === "expired",
+      }));
+      setRes(await checkSymptoms({ data: { symptoms: picked, details, cabinet } }));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const speech = res
+    ? [
+        res.urgency === "emergency" ? "This may be an emergency. Call 911 now." : "",
+        res.summary,
+        res.antibiotic_warning ?? "",
+        res.matches.length ? "Medicines in your cabinet that may be relevant: " + res.matches.map((m) => `${m.medicine}. ${m.relevance}. Caution: ${m.caution}`).join(". ") : "",
+        "Next steps: " + res.next_steps.join(". "),
+        "This is information only, not medical advice.",
+      ].join(" ")
+    : "";
+
+  return (
+    <div className="space-y-6">
+      <section>
+        <h1 className="font-display text-4xl font-bold">How are you feeling?</h1>
+        <p className="mt-2 text-xl">Tap your symptoms. We'll check them against the medicines in your cabinet.</p>
+      </section>
+
+      <div className="flex gap-3 rounded-xl border-2 border-destructive bg-destructive/10 p-4 text-lg font-bold text-destructive">
+        <ShieldAlert className="size-7 shrink-0" />
+        <p>Never take leftover antibiotics without a doctor's direction. This tool gives information only — it does not tell you what to take.</p>
+      </div>
+
+      {!user && (
+        <p className="rounded-xl bg-muted p-4 text-lg">
+          Your cabinet is empty because you haven't added your email.{" "}
+          <Link to="/account" className="font-bold text-primary underline">
+            Add your email
+          </Link>{" "}
+          to include your medicines.
+        </p>
+      )}
+
+      {GROUPS.map((g) => (
+        <fieldset key={g.title}>
+          <legend className="mb-2 text-xl font-bold">{g.title}</legend>
+          <div className="flex flex-wrap gap-2">
+            {g.chips.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={picked.includes(c)}
+                onClick={() => toggle(c)}
+                className={cn(
+                  "min-h-12 rounded-full border-2 border-foreground/80 px-5 text-lg font-bold",
+                  picked.includes(c) ? "bg-primary text-primary-foreground" : "bg-card",
+                )}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+
+      <div>
+        <label htmlFor="det" className="text-xl font-bold">
+          Anything else? (type or speak)
+        </label>
+        <Textarea
+          id="det"
+          value={details}
+          onChange={(e) => setDetails(e.target.value)}
+          className="mt-2 min-h-28 border-2 text-xl md:text-xl"
+          placeholder="e.g. Cough for 3 days, worse at night"
+        />
+        <Button type="button" variant="outline" size="lg" className="mt-2 min-h-12 gap-2 border-2 text-base font-bold" onClick={voice}>
+          <Mic className={cn("size-5", listening && "text-destructive")} /> {listening ? "Listening… tap to stop" : "Speak instead"}
+        </Button>
+      </div>
+
+      <Button size="lg" className="min-h-16 w-full text-xl font-bold" onClick={analyse} disabled={loading || (!picked.length && !details.trim())}>
+        {loading ? (
+          <>
+            <Loader2 className="size-6 animate-spin" /> Checking…
+          </>
+        ) : (
+          "Check my symptoms"
+        )}
+      </Button>
+
+      {res && (
+        <section className="space-y-4" aria-live="polite">
+          {res.urgency === "emergency" ? (
+            <div className="rounded-2xl bg-emergency p-5 text-emergency-foreground">
+              <p className="flex items-center gap-2 text-2xl font-bold">
+                <Siren className="size-8" /> This may be an emergency
+              </p>
+              <a href="tel:911" className="mt-3 inline-flex min-h-14 items-center gap-2 rounded-xl bg-emergency-foreground px-5 text-xl font-bold text-emergency">
+                <Phone className="size-6" /> Call 911 now
+              </a>
+            </div>
+          ) : res.urgency === "see_doctor" ? (
+            <p className="flex items-center gap-2 rounded-2xl border-2 border-warning-foreground bg-warning/50 p-4 text-xl font-bold">
+              <Stethoscope className="size-7" /> Please see a doctor or visit a clinic soon.
+            </p>
+          ) : (
+            <p className="flex items-center gap-2 rounded-2xl border-2 border-success bg-success/10 p-4 text-xl font-bold">
+              <HeartHandshake className="size-7" /> Likely manageable — ask your pharmacist if unsure.
+            </p>
+          )}
+
+          <div className="rounded-2xl border-2 border-foreground/80 bg-card p-5 shadow-[var(--shadow-card)]">
+            <p className="text-xl">{res.summary}</p>
+            {res.antibiotic_warning && (
+              <p className="mt-4 flex gap-2 rounded-xl border-2 border-destructive bg-destructive/10 p-3 text-lg font-bold text-destructive">
+                <ShieldAlert className="size-6 shrink-0" /> {res.antibiotic_warning}
+              </p>
+            )}
+            {res.red_flags.length > 0 && (
+              <>
+                <h2 className="mt-5 text-xl font-bold">Get urgent help if you notice</h2>
+                <ul className="mt-1 list-disc space-y-1 pl-6 text-lg">{res.red_flags.map((r, i) => <li key={i}>{r}</li>)}</ul>
+              </>
+            )}
+            <h2 className="mt-5 text-xl font-bold">From your cabinet</h2>
+            {res.matches.length ? (
+              <ul className="mt-2 space-y-3">
+                {res.matches.map((m, i) => (
+                  <li key={i} className="rounded-xl bg-muted p-3 text-lg">
+                    <strong>{m.medicine}</strong> — {m.relevance}
+                    <p className="mt-1 font-bold text-destructive">Caution: {m.caution}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-lg">No medicines in your cabinet appear relevant.</p>
+            )}
+            <h2 className="mt-5 text-xl font-bold">Next steps</h2>
+            <ol className="mt-1 list-decimal space-y-1 pl-6 text-lg">{res.next_steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+            <p className="mt-4 text-base text-muted-foreground">Preliminary information only. Not a diagnosis or prescription.</p>
+            <div className="mt-4">
+              <SpeakButton text={speech} label="Read results aloud" />
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

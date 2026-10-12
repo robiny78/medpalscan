@@ -1,24 +1,190 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { Camera, ImageUp, Search, Loader2, Save, Lightbulb } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { MedicineCard } from "@/components/medicine-card";
+import { scanMedicine } from "@/lib/med.functions";
+import type { ScanResult } from "@/lib/med-types";
+import { useAuth } from "@/hooks/use-auth";
+import { saveMedicine } from "@/lib/cabinet";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "MedScan — Scan a medicine" },
+      { name: "description", content: "Take a photo of a medicine label or box to see what it is, in plain language." },
+      { property: "og:title", content: "MedScan — Scan a medicine" },
+      { property: "og:description", content: "Easy medicine identification for older adults." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: ScanPage,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+async function resizeImage(file: File): Promise<{ base64: string; mediaType: string; preview: string }> {
+  const url = URL.createObjectURL(file);
+  const img = await new Promise<HTMLImageElement>((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = rej;
+    i.src = url;
+  });
+  const max = 1600;
+  const scale = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  const dataUrl = c.toDataURL("image/jpeg", 0.85);
+  return { base64: dataUrl.split(",")[1], mediaType: "image/jpeg", preview: dataUrl };
+}
+
+function ScanPage() {
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const uploadRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const { user } = useAuth();
+
+  async function run(input: { imageBase64?: string; mediaType?: string; query?: string }, source: string) {
+    setLoading(true);
+    setResult(null);
+    setSaved(false);
+    setFailed(false);
+    try {
+      const r = await scanMedicine({ data: input });
+      setResult({ ...r, source });
+      if (!r.identified) setFailed(true);
+    } catch (e) {
+      setFailed(true);
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function onFile(f: File | undefined) {
+    if (!f) return;
+    try {
+      const { base64, mediaType, preview } = await resizeImage(f);
+      setPreview(preview);
+      run({ imageBase64: base64, mediaType }, "scan");
+    } catch {
+      toast.error("That photo could not be opened. Please try another.");
+    }
+  }
+
+  async function onSave() {
+    if (!result) return;
+    try {
+      await saveMedicine(result, result.source ?? "scan");
+      setSaved(true);
+      toast.success("Saved to My Cabinet");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="space-y-6">
+      <section>
+        <h1 className="font-display text-4xl font-bold">Scan a medicine</h1>
+        <p className="mt-2 text-xl">Take a clear photo of the label, box, or blister pack.</p>
+      </section>
+
+      <div className="flex gap-3 rounded-xl border-2 border-warning-foreground/40 bg-warning/40 p-4 text-lg">
+        <Lightbulb className="size-7 shrink-0" />
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Use good light and hold the phone steady.</li>
+          <li>Show the medicine name and the expiry date.</li>
+          <li>For prescriptions, include the pharmacy label.</li>
+        </ul>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Button size="lg" className="min-h-20 gap-3 text-xl font-bold" onClick={() => cameraRef.current?.click()} disabled={loading}>
+          <Camera className="size-8" /> Take a photo
+        </Button>
+        <Button
+          size="lg"
+          variant="outline"
+          className="min-h-20 gap-3 border-2 border-foreground/80 text-xl font-bold"
+          onClick={() => uploadRef.current?.click()}
+          disabled={loading}
+        >
+          <ImageUp className="size-8" /> Upload a photo
+        </Button>
+        <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+        <input ref={uploadRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+      </div>
+
+      <form
+        className="rounded-2xl border-2 border-foreground/80 bg-card p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (query.trim()) {
+            setPreview(null);
+            run({ query: query.trim() }, "manual");
+          }
+        }}
+      >
+        <label htmlFor="q" className="text-xl font-bold">
+          Or type the medicine name
+        </label>
+        <div className="mt-2 flex gap-2">
+          <Input
+            id="q"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="e.g. Amoxicillin"
+            className="h-14 border-2 text-xl md:text-xl"
+          />
+          <Button type="submit" size="lg" className="h-14 gap-2 text-lg font-bold" disabled={loading || !query.trim()}>
+            <Search className="size-6" /> Search
+          </Button>
+        </div>
+      </form>
+
+      {preview && <img src={preview} alt="Your photo" className="max-h-64 rounded-xl border-2 border-foreground/40" />}
+
+      {loading && (
+        <div className="flex items-center gap-3 rounded-xl bg-muted p-5 text-xl font-bold" role="status">
+          <Loader2 className="size-7 animate-spin" /> Reading your medicine… please wait.
+        </div>
+      )}
+
+      {failed && !loading && (
+        <div className="rounded-xl border-2 border-destructive bg-destructive/10 p-4 text-lg">
+          <p className="font-bold">We could not clearly identify this medicine.</p>
+          {result?.note && <p className="mt-1">{result.note}</p>}
+          <p className="mt-1">Try another photo, or type the name in the box above.</p>
+        </div>
+      )}
+
+      {result && result.identified && !loading && (
+        <MedicineCard
+          med={result}
+          actions={
+            user ? (
+              <Button size="lg" className="min-h-12 gap-2 text-base font-bold" onClick={onSave} disabled={saved}>
+                <Save className="size-5" /> {saved ? "Saved" : "Save to My Cabinet"}
+              </Button>
+            ) : (
+              <Button asChild size="lg" variant="secondary" className="min-h-12 text-base font-bold">
+                <Link to="/account">Add your email to save</Link>
+              </Button>
+            )
+          }
+        />
+      )}
     </div>
   );
 }

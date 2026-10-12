@@ -46,7 +46,14 @@ function SymptomsPage() {
   const [res, setRes] = useState<SymptomAnalysis | null>(null);
   const recRef = useRef<SR | null>(null);
 
-  const toggle = (c: string) => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
+  const noneKey = (title: string) => `No ${title.toLowerCase()} symptoms`;
+  const toggle = (c: string, group: { title: string; chips: string[] }) =>
+    setPicked((p) => {
+      if (p.includes(c)) return p.filter((x) => x !== c);
+      const none = noneKey(group.title);
+      if (c === none) return [...p.filter((x) => !group.chips.includes(x)), c];
+      return [...p.filter((x) => x !== none), c];
+    });
 
   function voice() {
     const W = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
@@ -119,18 +126,18 @@ function SymptomsPage() {
         <fieldset key={g.title}>
           <legend className="mb-2 text-xl font-bold">{g.title}</legend>
           <div className="flex flex-wrap gap-2">
-            {g.chips.map((c) => (
+            {[...g.chips, noneKey(g.title)].map((c) => (
               <button
                 key={c}
                 type="button"
                 aria-pressed={picked.includes(c)}
-                onClick={() => toggle(c)}
+                onClick={() => toggle(c, g)}
                 className={cn(
                   "min-h-12 rounded-full border-2 border-foreground/80 px-5 text-lg font-bold",
                   picked.includes(c) ? "bg-primary text-primary-foreground" : "bg-card",
                 )}
               >
-                {c}
+                {c === noneKey(g.title) ? "None" : c}
               </button>
             ))}
           </div>

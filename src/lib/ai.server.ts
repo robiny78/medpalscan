@@ -1,7 +1,8 @@
-import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
 import { streamText, type ModelMessage } from "ai";
 
 const LOVABLE_AIG_RUN_ID_HEADER = "X-Lovable-AIG-Run-ID";
+const MODEL = "openai/gpt-6-astra";
 
 function createRunIdFetch() {
   let runId: string | undefined;
@@ -18,7 +19,7 @@ function friendlyError(err: unknown): Error {
   const e = err as { statusCode?: number; message?: string; responseBody?: string };
   const status = e?.statusCode;
   const detail = `${e?.message ?? ""} ${e?.responseBody ?? ""}`;
-  if (status === 403 && /prohibited_territory/i.test(detail))
+  if (status === 403 && /territory|region/i.test(detail))
     return new Error("The photo reader isn't available from your current location right now. Please type the medicine name instead.");
   if (status === 402) return new Error("The AI service is out of credits. Please ask the app owner to top up.");
   if (status === 429) return new Error("Too many requests right now. Please wait a minute and try again.");
@@ -26,30 +27,39 @@ function friendlyError(err: unknown): Error {
   return new Error("The AI analysis could not be completed. Please try again or type the medicine name.");
 }
 
-/** Streams a Claude call and returns parsed JSON from the final text. */
-export async function claudeJson<T>(system: string, messages: ModelMessage[]): Promise<T> {
+/** Streams an AI call and returns parsed JSON from the final text. */
+export async function aiJson<T>(system: string, messages: ModelMessage[]): Promise<T> {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) throw new Error("AI is not configured.");
-  const anthropic = createAnthropic({
+  const provider = createOpenAI({
     baseURL: "https://ai.gateway.lovable.dev/v1",
     apiKey,
-    headers: { "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+    headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
     fetch: createRunIdFetch(),
   });
   let text: string;
   let finish: string | undefined;
   try {
     const result = streamText({
-      model: anthropic("anthropic/claude-sonnet-5"),
-      system,
+      model: provider.responses(MODEL),
+      system: `${system}\nAlways answer in JSON.`,
       messages,
       maxOutputTokens: 4000,
       maxRetries: 0,
+      providerOptions: {
+        openai: {
+          store: false,
+          forceReasoning: true,
+          reasoningEffort: "low",
+          reasoningSummary: "auto",
+          include: ["reasoning.encrypted_content"],
+        },
+      },
     });
     text = await result.text;
     finish = await result.finishReason;
   } catch (err) {
-    console.error("Claude call failed", err);
+    console.error("AI call failed", err);
     throw friendlyError(err);
   }
   if (!text?.trim()) {

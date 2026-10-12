@@ -20,7 +20,7 @@ export const scanMedicine = createServerFn({ method: "POST" })
     if (!data.imageBase64 && !data.query?.trim()) throw new Error("Please add a photo or type a medicine name.");
     const content = data.imageBase64
       ? [
-          { type: "image" as const, image: data.imageBase64, mediaType: data.mediaType || "image/jpeg" },
+          { type: "file" as const, data: data.imageBase64, mediaType: data.mediaType || "image/jpeg" },
           { type: "text" as const, text: "Identify every medicine shown on this photo (there may be several) and read every visible detail for each." },
         ]
       : [{ type: "text" as const, text: `The user typed this medicine name: "${data.query}". Describe it as a single entry. Prescriber and dates are unknown (null).` }];

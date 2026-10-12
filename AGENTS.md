@@ -8,3 +8,8 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules
+- AI calls go through `src/lib/ai.server.ts` (Claude via Lovable AI Gateway, streamed) and are exposed only via server functions in `src/lib/med.functions.ts` — keeps keys and prompts server-side.
+- Cabinet data lives in the `medicines` table scoped by `user_id` with RLS; sign-in is email magic link — "enter your email to save" without passwords.
+- Expiry status is computed client-side from `expiry_date` (`expiryStatus`) rather than stored — it changes with time.

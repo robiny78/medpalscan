@@ -1,0 +1,62 @@
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { streamText, type ModelMessage } from "ai";
+
+const LOVABLE_AIG_RUN_ID_HEADER = "X-Lovable-AIG-Run-ID";
+
+function createRunIdFetch() {
+  let runId: string | undefined;
+  return async (input: RequestInfo | URL, init?: RequestInit) => {
+    const headers = new Headers(init?.headers);
+    if (runId && !headers.has(LOVABLE_AIG_RUN_ID_HEADER)) headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
+    const res = await fetch(input, { ...init, headers });
+    runId ??= res.headers.get(LOVABLE_AIG_RUN_ID_HEADER)?.trim() || undefined;
+    return res;
+  };
+}
+
+function friendlyError(err: unknown): Error {
+  const e = err as { statusCode?: number; message?: string };
+  const status = e?.statusCode;
+  if (status === 402) return new Error("The AI service is out of credits. Please ask the app owner to top up.");
+  if (status === 429) return new Error("Too many requests right now. Please wait a minute and try again.");
+  if (status === 403) return new Error("The AI service declined this request.");
+  return new Error("The AI analysis could not be completed. Please try again or type the medicine name.");
+}
+
+/** Streams a Claude call and returns parsed JSON from the final text. */
+export async function claudeJson<T>(system: string, messages: ModelMessage[]): Promise<T> {
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey) throw new Error("AI is not configured.");
+  const anthropic = createAnthropic({
+    baseURL: "https://ai.gateway.lovable.dev/v1",
+    apiKey,
+    headers: { "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+    fetch: createRunIdFetch(),
+  });
+  let text: string;
+  let finish: string | undefined;
+  try {
+    const result = streamText({
+      model: anthropic("anthropic/claude-sonnet-5"),
+      system,
+      messages,
+      maxOutputTokens: 4000,
+      maxRetries: 0,
+    });
+    text = await result.text;
+    finish = await result.finishReason;
+  } catch (err) {
+    console.error("Claude call failed", err);
+    throw friendlyError(err);
+  }
+  if (!text?.trim()) {
+    throw new Error(finish === "content-filter" ? "The AI declined to analyse this." : "No analysis was returned.");
+  }
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error("The AI response could not be read. Please try again.");
+  try {
+    return JSON.parse(match[0]) as T;
+  } catch {
+    throw new Error("The AI response could not be read. Please try again.");
+  }
+}

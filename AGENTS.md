@@ -13,3 +13,4 @@
 - AI calls go through `src/lib/ai.server.ts` (Claude via Lovable AI Gateway, streamed) and are exposed only via server functions in `src/lib/med.functions.ts` — keeps keys and prompts server-side.
 - Cabinet data lives in the `medicines` table scoped by `user_id` with RLS; sign-in is email magic link — "enter your email to save" without passwords.
 - Expiry status is computed client-side from `expiry_date` (`expiryStatus`) rather than stored — it changes with time.
+- Emergency location lookup is user-initiated in the browser and stores only the resolved country and number, never coordinates — preserves consent and minimizes location data.

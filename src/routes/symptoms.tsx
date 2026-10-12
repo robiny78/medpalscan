@@ -55,7 +55,7 @@ function SymptomsPage() {
     if (listening) return recRef.current?.stop();
     const r = new Ctor();
     r.lang = "en-US";
-    r.onresult = (e) => setDetails((d) => (d ? d + " " : "") + e.results[0][0].transcript);
+    r.onresult = (e) => setDetails((d) => (d ? d + " " : "") + (e.results[0]?.[0]?.transcript ?? ""));
     r.onend = () => setListening(false);
     recRef.current = r;
     setListening(true);

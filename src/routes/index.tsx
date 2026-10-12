@@ -40,7 +40,7 @@ async function resizeImage(file: File): Promise<{ base64: string; mediaType: str
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
   URL.revokeObjectURL(url);
   const dataUrl = c.toDataURL("image/jpeg", 0.85);
-  return { base64: dataUrl.split(",")[1], mediaType: "image/jpeg", preview: dataUrl };
+  return { base64: dataUrl.split(",")[1] ?? "", mediaType: "image/jpeg", preview: dataUrl };
 }
 
 function ScanPage() {

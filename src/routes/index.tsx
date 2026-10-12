@@ -49,20 +49,24 @@ function ScanPage() {
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<ScanResult | null>(null);
+  const [results, setResults] = useState<ScanResult[]>([]);
+  const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<number[]>([]);
   const { user } = useAuth();
 
   async function run(input: { imageBase64?: string; mediaType?: string; query?: string }, source: string) {
     setLoading(true);
-    setResult(null);
-    setSaved(false);
+    setResults([]);
+    setNote(null);
+    setSaved([]);
     setFailed(false);
     try {
       const r = await scanMedicine({ data: input });
-      setResult({ ...r, source });
-      if (!r.identified) setFailed(true);
+      const found = r.medicines.map((m) => ({ ...m, source }));
+      setResults(found);
+      setNote(r.note ?? found.find((m) => !m.identified)?.note ?? null);
+      if (!found.some((m) => m.identified)) setFailed(true);
     } catch (e) {
       setFailed(true);
       toast.error((e as Error).message);
@@ -82,22 +86,25 @@ function ScanPage() {
     }
   }
 
-  async function onSave() {
-    if (!result) return;
+  async function onSave(i: number) {
+    const m = results[i];
+    if (!m) return;
     try {
-      await saveMedicine(result, result.source ?? "scan");
-      setSaved(true);
+      await saveMedicine(m, m.source ?? "scan");
+      setSaved((s) => [...s, i]);
       toast.success("Saved to My Cabinet");
     } catch (e) {
       toast.error((e as Error).message);
     }
   }
 
+  const identified = results.map((m, i) => ({ m, i })).filter((x) => x.m.identified);
+
   return (
     <div className="space-y-6">
       <section>
         <h1 className="font-display text-4xl font-bold">Scan a medicine</h1>
-        <p className="mt-2 text-xl">Take a clear photo of the label, box, or blister pack.</p>
+        <p className="mt-2 text-xl">Take a clear photo of the label, box, or blister pack — you can fit several medicines in one photo.</p>
       </section>
 
       <div className="flex gap-3 rounded-xl border-2 border-warning-foreground/40 bg-warning/40 p-4 text-lg">
@@ -105,6 +112,7 @@ function ScanPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Use good light and hold the phone steady.</li>
           <li>Show the medicine name and the expiry date.</li>
+          <li>Scanning several? Lay them side by side with labels facing up.</li>
           <li>For prescriptions, include the pharmacy label.</li>
         </ul>
       </div>
@@ -157,34 +165,41 @@ function ScanPage() {
 
       {loading && (
         <div className="flex items-center gap-3 rounded-xl bg-muted p-5 text-xl font-bold" role="status">
-          <Loader2 className="size-7 animate-spin" /> Reading your medicine… please wait.
+          <Loader2 className="size-7 animate-spin" /> Reading your medicines… please wait.
         </div>
       )}
 
       {failed && !loading && (
         <div className="rounded-xl border-2 border-destructive bg-destructive/10 p-4 text-lg">
           <p className="font-bold">We could not clearly identify this medicine.</p>
-          {result?.note && <p className="mt-1">{result.note}</p>}
+          {note && <p className="mt-1">{note}</p>}
           <p className="mt-1">Try another photo, or type the name in the box above.</p>
         </div>
       )}
 
-      {result && result.identified && !loading && (
-        <MedicineCard
-          med={result}
-          actions={
-            user ? (
-              <Button size="lg" className="min-h-12 gap-2 text-base font-bold" onClick={onSave} disabled={saved}>
-                <Save className="size-5" /> {saved ? "Saved" : "Save to My Cabinet"}
-              </Button>
-            ) : (
-              <Button asChild size="lg" variant="secondary" className="min-h-12 text-base font-bold">
-                <Link to="/account">Add your email to save</Link>
-              </Button>
-            )
-          }
-        />
+      {!loading && identified.length > 1 && (
+        <p className="text-2xl font-bold">We found {identified.length} medicines in your photo</p>
       )}
+      {!loading && !failed && note && identified.length > 0 && <p className="rounded-xl bg-muted p-4 text-lg">{note}</p>}
+
+      {!loading &&
+        identified.map(({ m, i }) => (
+          <MedicineCard
+            key={i}
+            med={m}
+            actions={
+              user ? (
+                <Button size="lg" className="min-h-12 gap-2 text-base font-bold" onClick={() => onSave(i)} disabled={saved.includes(i)}>
+                  <Save className="size-5" /> {saved.includes(i) ? "Saved" : "Save to My Cabinet"}
+                </Button>
+              ) : (
+                <Button asChild size="lg" variant="secondary" className="min-h-12 text-base font-bold">
+                  <Link to="/account">Add your email to save</Link>
+                </Button>
+              )
+            }
+          />
+        ))}
     </div>
   );
 }

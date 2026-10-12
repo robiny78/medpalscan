@@ -49,20 +49,24 @@ function ScanPage() {
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<ScanResult | null>(null);
+  const [results, setResults] = useState<ScanResult[]>([]);
+  const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<number[]>([]);
   const { user } = useAuth();
 
   async function run(input: { imageBase64?: string; mediaType?: string; query?: string }, source: string) {
     setLoading(true);
-    setResult(null);
-    setSaved(false);
+    setResults([]);
+    setNote(null);
+    setSaved([]);
     setFailed(false);
     try {
       const r = await scanMedicine({ data: input });
-      setResult({ ...r, source });
-      if (!r.identified) setFailed(true);
+      const found = r.medicines.map((m) => ({ ...m, source }));
+      setResults(found);
+      setNote(r.note ?? found.find((m) => !m.identified)?.note ?? null);
+      if (!found.some((m) => m.identified)) setFailed(true);
     } catch (e) {
       setFailed(true);
       toast.error((e as Error).message);
@@ -82,22 +86,25 @@ function ScanPage() {
     }
   }
 
-  async function onSave() {
-    if (!result) return;
+  async function onSave(i: number) {
+    const m = results[i];
+    if (!m) return;
     try {
-      await saveMedicine(result, result.source ?? "scan");
-      setSaved(true);
+      await saveMedicine(m, m.source ?? "scan");
+      setSaved((s) => [...s, i]);
       toast.success("Saved to My Cabinet");
     } catch (e) {
       toast.error((e as Error).message);
     }
   }
 
+  const identified = results.map((m, i) => ({ m, i })).filter((x) => x.m.identified);
+
   return (
     <div className="space-y-6">
       <section>
         <h1 className="font-display text-4xl font-bold">Scan a medicine</h1>
-        <p className="mt-2 text-xl">Take a clear photo of the label, box, or blister pack.</p>
+        <p className="mt-2 text-xl">Take a clear photo of the label, box, or blister pack — you can fit several medicines in one photo.</p>
       </section>
 
       <div className="flex gap-3 rounded-xl border-2 border-warning-foreground/40 bg-warning/40 p-4 text-lg">
@@ -105,6 +112,7 @@ function ScanPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Use good light and hold the phone steady.</li>
           <li>Show the medicine name and the expiry date.</li>
+          <li>Scanning several? Lay them side by side with labels facing up.</li>
           <li>For prescriptions, include the pharmacy label.</li>
         </ul>
       </div>

@@ -4,8 +4,8 @@ import type { ScanResult, SymptomAnalysis } from "./med-types";
 
 const MED_JSON = `{"identified": boolean, "brand_name": string|null, "generic_name": string|null, "strength": string|null, "treats": string|null (plain everyday language, 1-2 short sentences), "prescriber": string|null (doctor or clinic, only if visible), "dispensed_date": "YYYY-MM-DD"|null, "expiry_date": "YYYY-MM-DD" or "YYYY-MM"|null (only if visible), "instructions": string|null (dosing as printed on label, or typical label directions phrased as "Follow the label/your doctor"), "is_antibiotic": boolean, "warnings": string[] (3-5 short plain-language warnings), "note": string|null (e.g. what was unclear)}`;
 
-const SCAN_SYSTEM = `You help elderly people identify medicines from packaging photos or names. Reply with ONLY a JSON object, no markdown, matching: ${MED_JSON}
-Rules: never invent prescriber, dates, or strength that are not visible/provided — use null. Use simple words a 75-year-old understands. Informational only, never prescribe. If you cannot identify the medicine, set identified=false and explain in note.`;
+const SCAN_SYSTEM = `You help elderly people identify medicines from packaging photos or names. A photo may show ONE OR SEVERAL different medicines — identify each one separately. Reply with ONLY a JSON object, no markdown, matching: {"medicines": [${MED_JSON}], "note": string|null}
+Rules: one entry per distinct medicine visible. Never invent prescriber, dates, or strength that are not visible/provided — use null. Use simple words a 75-year-old understands. Informational only, never prescribe. If a medicine cannot be identified, include it with identified=false and explain in its note. If nothing is identifiable, return an empty medicines array and explain in note.`;
 
 export const scanMedicine = createServerFn({ method: "POST" })
   .inputValidator(
@@ -21,11 +21,14 @@ export const scanMedicine = createServerFn({ method: "POST" })
     const content = data.imageBase64
       ? [
           { type: "image" as const, image: data.imageBase64, mediaType: data.mediaType || "image/jpeg" },
-          { type: "text" as const, text: "Identify the medicine on this packaging/label and read every visible detail." },
+          { type: "text" as const, text: "Identify every medicine shown on this photo (there may be several) and read every visible detail for each." },
         ]
-      : [{ type: "text" as const, text: `The user typed this medicine name: "${data.query}". Describe it. Prescriber and dates are unknown (null).` }];
-    const r = await claudeJson<ScanResult>(SCAN_SYSTEM, [{ role: "user", content }]);
-    return { ...r, warnings: Array.isArray(r.warnings) ? r.warnings : [] } as ScanResult;
+      : [{ type: "text" as const, text: `The user typed this medicine name: "${data.query}". Describe it as a single entry. Prescriber and dates are unknown (null).` }];
+    const r = await claudeJson<{ medicines?: ScanResult[]; note?: string | null }>(SCAN_SYSTEM, [{ role: "user", content }]);
+    const medicines = (Array.isArray(r.medicines) ? r.medicines : []).map(
+      (m) => ({ ...m, warnings: Array.isArray(m.warnings) ? m.warnings : [] }) as ScanResult,
+    );
+    return { medicines, note: r.note ?? null };
   });
 
 const SYMPTOM_SYSTEM = `You provide preliminary, NON-PRESCRIPTIVE health information for elderly people. You are not a doctor. Reply with ONLY a JSON object, no markdown:

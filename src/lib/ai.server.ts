@@ -25,7 +25,7 @@ function friendlyError(err: unknown): Error {
 
 /** Streams a Claude call and returns parsed JSON from the final text. */
 export async function claudeJson<T>(system: string, messages: ModelMessage[]): Promise<T> {
-  const apiKey = process.env.LOVABLE_API_KEY;
+  const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) throw new Error("AI is not configured.");
   const anthropic = createAnthropic({
     baseURL: "https://ai.gateway.lovable.dev/v1",

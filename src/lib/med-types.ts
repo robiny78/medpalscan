@@ -32,8 +32,8 @@ export function expiryStatus(expiry: string | null | undefined): ExpiryStatus {
   if (!expiry) return "unknown";
   const m = expiry.match(/(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/);
   if (!m) return "unknown";
-  const y = +m[1];
-  const mo = +m[2];
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
   // If only month given, valid through end of month.
   const end = m[3] ? new Date(y, mo - 1, +m[3], 23, 59) : new Date(y, mo, 0, 23, 59);
   return end.getTime() < Date.now() ? "expired" : "valid";

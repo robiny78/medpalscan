@@ -24,7 +24,15 @@ export const Route = createFileRoute("/")({
   component: ScanPage,
 });
 
-async function resizeImage(file: File): Promise<{ base64: string; mediaType: string; preview: string }> {
+async function loadImage(file: File): Promise<{ src: CanvasImageSource; w: number; h: number; done: () => void }> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bmp = await createImageBitmap(file);
+      return { src: bmp, w: bmp.width, h: bmp.height, done: () => bmp.close() };
+    } catch {
+      /* fall back to <img> */
+    }
+  }
   const url = URL.createObjectURL(file);
   const img = await new Promise<HTMLImageElement>((res, rej) => {
     const i = new Image();
@@ -32,15 +40,25 @@ async function resizeImage(file: File): Promise<{ base64: string; mediaType: str
     i.onerror = rej;
     i.src = url;
   });
-  const max = 1600;
-  const scale = Math.min(1, max / Math.max(img.width, img.height));
+  return { src: img, w: img.naturalWidth, h: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
+}
+
+async function resizeImage(file: File): Promise<{ base64: string; mediaType: string; preview: string }> {
+  const { src, w, h, done } = await loadImage(file);
+  const max = 1280;
+  const scale = Math.min(1, max / Math.max(w, h));
   const c = document.createElement("canvas");
-  c.width = Math.round(img.width * scale);
-  c.height = Math.round(img.height * scale);
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-  URL.revokeObjectURL(url);
-  const dataUrl = c.toDataURL("image/jpeg", 0.85);
-  return { base64: dataUrl.split(",")[1] ?? "", mediaType: "image/jpeg", preview: dataUrl };
+  c.width = Math.max(1, Math.round(w * scale));
+  c.height = Math.max(1, Math.round(h * scale));
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new Error("no canvas");
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  done();
+  const dataUrl = c.toDataURL("image/jpeg", 0.8);
+  c.width = c.height = 0; // free memory on iOS
+  const base64 = dataUrl.split(",")[1] ?? "";
+  if (base64.length < 100) throw new Error("empty image");
+  return { base64, mediaType: "image/jpeg", preview: dataUrl };
 }
 
 function ScanPage() {
@@ -82,7 +100,7 @@ function ScanPage() {
       setPreview(preview);
       run({ imageBase64: base64, mediaType }, "scan");
     } catch {
-      toast.error("That photo could not be opened. Please try another.");
+      toast.error("That photo could not be opened. On iPhone, try taking a new photo, or set Camera › Formats to “Most Compatible”.");
     }
   }
 
@@ -118,20 +136,41 @@ function ScanPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Button size="lg" className="min-h-20 gap-3 text-xl font-bold" onClick={() => cameraRef.current?.click()} disabled={loading}>
+        <label
+          className={`relative inline-flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-md bg-primary px-6 text-xl font-bold text-primary-foreground focus-within:ring-4 focus-within:ring-ring ${loading ? "pointer-events-none opacity-50" : ""}`}
+        >
           <Camera className="size-8" /> Take a photo
-        </Button>
-        <Button
-          size="lg"
-          variant="outline"
-          className="min-h-20 gap-3 border-2 border-foreground/80 text-xl font-bold"
-          onClick={() => uploadRef.current?.click()}
-          disabled={loading}
+          <input
+            ref={cameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            disabled={loading}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              onFile(f);
+            }}
+          />
+        </label>
+        <label
+          className={`relative inline-flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-md border-2 border-foreground/80 bg-background px-6 text-xl font-bold focus-within:ring-4 focus-within:ring-ring ${loading ? "pointer-events-none opacity-50" : ""}`}
         >
           <ImageUp className="size-8" /> Upload a photo
-        </Button>
-        <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-        <input ref={uploadRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+          <input
+            ref={uploadRef}
+            type="file"
+            accept="image/*,.heic,.heif"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            disabled={loading}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              onFile(f);
+            }}
+          />
+        </label>
       </div>
 
       <form

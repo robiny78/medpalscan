@@ -138,7 +138,7 @@ function EmergencyBanner() {
           </Button>
           <Button asChild className="min-h-12 bg-emergency-foreground px-4 text-lg font-bold text-emergency hover:bg-emergency-foreground/90">
             <a href={`tel:${region.number}`} aria-label={`Call emergency services on ${region.number}`}>
-              <Phone aria-hidden /> Call {region.number}
+              <Phone aria-hidden /> Call Emergency
             </a>
           </Button>
         </div>

@@ -16,7 +16,7 @@ export const scanMedicine = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { claudeJson } = await import("./ai.server");
+    const { aiJson } = await import("./ai.server");
     if (!data.imageBase64 && !data.query?.trim()) throw new Error("Please add a photo or type a medicine name.");
     const content = data.imageBase64
       ? [
@@ -24,7 +24,7 @@ export const scanMedicine = createServerFn({ method: "POST" })
           { type: "text" as const, text: "Identify every medicine shown on this photo (there may be several) and read every visible detail for each." },
         ]
       : [{ type: "text" as const, text: `The user typed this medicine name: "${data.query}". Describe it as a single entry. Prescriber and dates are unknown (null).` }];
-    const r = await claudeJson<{ medicines?: ScanResult[]; note?: string | null }>(SCAN_SYSTEM, [{ role: "user", content }]);
+    const r = await aiJson<{ medicines?: ScanResult[]; note?: string | null }>(SCAN_SYSTEM, [{ role: "user", content }]);
     const medicines = (Array.isArray(r.medicines) ? r.medicines : []).map(
       (m) => ({ ...m, warnings: Array.isArray(m.warnings) ? m.warnings : [] }) as ScanResult,
     );
@@ -61,7 +61,7 @@ export const checkSymptoms = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { claudeJson } = await import("./ai.server");
+    const { aiJson } = await import("./ai.server");
     if (!data.symptoms.length && !data.details.trim()) throw new Error("Please choose or describe at least one symptom.");
     const cab = data.cabinet.length
       ? data.cabinet
@@ -72,7 +72,7 @@ export const checkSymptoms = createServerFn({ method: "POST" })
           .join("\n")
       : "(cabinet is empty)";
     const text = `Symptoms selected: ${data.symptoms.join(", ") || "none"}\nUser description: ${data.details || "none"}\n\nMedicines in cabinet:\n${cab}`;
-    const r = await claudeJson<SymptomAnalysis>(SYMPTOM_SYSTEM, [{ role: "user", content: text }]);
+    const r = await aiJson<SymptomAnalysis>(SYMPTOM_SYSTEM, [{ role: "user", content: text }]);
     return {
       urgency: r.urgency ?? "see_doctor",
       summary: r.summary ?? "",

@@ -14,7 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      medicines: {
+        Row: {
+          brand_name: string | null
+          created_at: string
+          dispensed_date: string | null
+          expiry_date: string | null
+          generic_name: string | null
+          id: string
+          in_cabinet: boolean
+          instructions: string | null
+          is_antibiotic: boolean
+          prescriber: string | null
+          source: string
+          strength: string | null
+          treats: string | null
+          user_id: string
+          warnings: string[]
+        }
+        Insert: {
+          brand_name?: string | null
+          created_at?: string
+          dispensed_date?: string | null
+          expiry_date?: string | null
+          generic_name?: string | null
+          id?: string
+          in_cabinet?: boolean
+          instructions?: string | null
+          is_antibiotic?: boolean
+          prescriber?: string | null
+          source?: string
+          strength?: string | null
+          treats?: string | null
+          user_id?: string
+          warnings?: string[]
+        }
+        Update: {
+          brand_name?: string | null
+          created_at?: string
+          dispensed_date?: string | null
+          expiry_date?: string | null
+          generic_name?: string | null
+          id?: string
+          in_cabinet?: boolean
+          instructions?: string | null
+          is_antibiotic?: boolean
+          prescriber?: string | null
+          source?: string
+          strength?: string | null
+          treats?: string | null
+          user_id?: string
+          warnings?: string[]
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

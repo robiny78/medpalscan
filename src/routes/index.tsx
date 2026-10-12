@@ -87,6 +87,7 @@ function ScanPage() {
       if (!found.some((m) => m.identified)) setFailed(true);
     } catch (e) {
       setFailed(true);
+      setNote((e as Error).message);
       toast.error((e as Error).message);
     } finally {
       setLoading(false);

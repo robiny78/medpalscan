@@ -15,8 +15,11 @@ function createRunIdFetch() {
 }
 
 function friendlyError(err: unknown): Error {
-  const e = err as { statusCode?: number; message?: string };
+  const e = err as { statusCode?: number; message?: string; responseBody?: string };
   const status = e?.statusCode;
+  const detail = `${e?.message ?? ""} ${e?.responseBody ?? ""}`;
+  if (status === 403 && /prohibited_territory/i.test(detail))
+    return new Error("The photo reader isn't available from your current location right now. Please type the medicine name instead.");
   if (status === 402) return new Error("The AI service is out of credits. Please ask the app owner to top up.");
   if (status === 429) return new Error("Too many requests right now. Please wait a minute and try again.");
   if (status === 403) return new Error("The AI service declined this request.");

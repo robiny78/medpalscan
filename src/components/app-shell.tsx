@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground">
               <ScanLine className="size-7" />
             </span>
-            <span className="font-display text-3xl font-bold tracking-tight">MedScan</span>
+            <span className="font-display text-3xl font-bold tracking-tight">MedPalScan</span>
           </Link>
           <FontToggle />
         </div>

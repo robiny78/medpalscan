@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Mail, LogOut } from "lucide-react";
+import { Mail, LogOut, LogIn, UserPlus, ScanFace, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,9 +10,9 @@ import { useAuth } from "@/hooks/use-auth";
 export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
-      { title: "MedScan — Save with your email" },
-      { name: "description", content: "Enter your email to save your scans and medicine cabinet." },
-      { property: "og:title", content: "MedScan — Save with your email" },
+      { title: "MedScan — Sign in to save" },
+      { name: "description", content: "Sign in with your email and password to save your scans and medicine cabinet." },
+      { property: "og:title", content: "MedScan — Sign in to save" },
       { property: "og:description", content: "Keep your medicine cabinet safe in the cloud." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -21,10 +21,15 @@ export const Route = createFileRoute("/account")({
   component: AccountPage,
 });
 
+type Mode = "signin" | "signup" | "link" | "forgot";
+
 function AccountPage() {
   const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+  const [password, setPassword] = useState("");
+  const [sent, setSent] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (loading) return <p className="text-xl">Loading…</p>;
@@ -34,58 +39,150 @@ function AccountPage() {
       <div className="space-y-5">
         <h1 className="font-display text-4xl font-bold">Your account</h1>
         <p className="text-xl">
-          Saving to: <strong>{user.email}</strong>
+          Signed in as: <strong>{user.email}</strong>
         </p>
-        <p className="text-lg">Your scans and cabinet are stored safely and only you can see them.</p>
+        <p className="text-lg">You stay signed in on this device. Your scans and cabinet are stored safely and only you can see them.</p>
         <Button size="lg" variant="outline" className="min-h-14 gap-2 border-2 text-lg font-bold" onClick={() => supabase.auth.signOut()}>
           <LogOut className="size-6" /> Sign out
         </Button>
       </div>
     );
 
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const em = email.trim();
+    try {
+      if (mode === "signin") {
+        const { error } = await supabase.auth.signInWithPassword({ email: em, password });
+        if (error) throw new Error(error.message === "Invalid login credentials" ? "Email or password is not right. Please try again." : error.message);
+        toast.success("Signed in");
+        navigate({ to: "/cabinet" });
+      } else if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({ email: em, password, options: { emailRedirectTo: `${window.location.origin}/cabinet` } });
+        if (error) throw error;
+        if (data.session) navigate({ to: "/cabinet" });
+        else setSent(`We sent a message to ${em}. Tap the link once to confirm your account. After that, just sign in with your password.`);
+      } else if (mode === "link") {
+        const { error } = await supabase.auth.signInWithOtp({ email: em, options: { emailRedirectTo: `${window.location.origin}/cabinet` } });
+        if (error) throw error;
+        setSent(`We sent a sign-in link to ${em}. Tap the link to continue.`);
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(em, { redirectTo: `${window.location.origin}/reset-password` });
+        if (error) throw error;
+        setSent(`We sent a link to ${em}. Tap it to choose your password.`);
+      }
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const needsPassword = mode === "signin" || mode === "signup";
+  const titles: Record<Mode, string> = {
+    signin: "Sign in",
+    signup: "Create your account",
+    link: "Email me a sign-in link",
+    forgot: "Set or reset your password",
+  };
+
   return (
     <div className="space-y-5">
       <h1 className="font-display text-4xl font-bold">Save your medicines</h1>
-      <p className="text-xl">Enter your email. We will send you a link — tap it to open MedScan and your saved cabinet.</p>
+
+      <div className="flex gap-3 rounded-xl border-2 border-primary/60 bg-primary/10 p-4 text-lg">
+        <ScanFace className="size-8 shrink-0" />
+        <p>
+          <strong>Sign in with Face ID:</strong> when your phone asks “Save password?”, tap <strong>Save</strong>. Next time, tap the email box and
+          your phone will fill everything in after a quick face check.
+        </p>
+      </div>
+
+      {needsPassword && (
+        <div className="grid grid-cols-2 gap-2" role="tablist">
+          {(["signin", "signup"] as const).map((m) => (
+            <Button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              variant={mode === m ? "default" : "outline"}
+              className="min-h-14 border-2 text-lg font-bold"
+              onClick={() => setMode(m)}
+            >
+              {m === "signin" ? "Sign in" : "New account"}
+            </Button>
+          ))}
+        </div>
+      )}
+
       {sent ? (
         <div className="rounded-xl border-2 border-success bg-success/10 p-5 text-xl">
           <p className="font-bold">Check your email inbox.</p>
-          <p className="mt-1">We sent a sign-in link to {email}. Tap the link to continue.</p>
-          <Button variant="link" className="mt-2 min-h-12 px-0 text-lg" onClick={() => setSent(false)}>
-            Use a different email
+          <p className="mt-1">{sent}</p>
+          <Button variant="link" className="mt-2 min-h-12 px-0 text-lg" onClick={() => { setSent(null); setMode("signin"); }}>
+            Back to sign in
           </Button>
         </div>
       ) : (
-        <form
-          className="space-y-3 rounded-2xl border-2 border-foreground/80 bg-card p-5"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true);
-            const { error } = await supabase.auth.signInWithOtp({
-              email: email.trim(),
-              options: { emailRedirectTo: `${window.location.origin}/cabinet` },
-            });
-            setBusy(false);
-            if (error) toast.error(error.message);
-            else setSent(true);
-          }}
-        >
-          <label htmlFor="email" className="text-xl font-bold">
-            Your email
-          </label>
-          <Input
-            id="email"
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="h-14 border-2 text-xl md:text-xl"
-            placeholder="name@example.com"
-          />
+        <form className="space-y-4 rounded-2xl border-2 border-foreground/80 bg-card p-5" onSubmit={submit} method="post" action="#">
+          <h2 className="text-2xl font-bold">{titles[mode]}</h2>
+          <div className="space-y-2">
+            <label htmlFor="email" className="text-xl font-bold">Your email</label>
+            <Input
+              id="email"
+              name="username"
+              type="email"
+              required
+              autoComplete="username"
+              inputMode="email"
+              autoCapitalize="none"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="h-14 border-2 text-xl md:text-xl"
+              placeholder="name@example.com"
+            />
+          </div>
+          {needsPassword && (
+            <div className="space-y-2">
+              <label htmlFor="password" className="text-xl font-bold">Password</label>
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                required
+                minLength={8}
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-14 border-2 text-xl md:text-xl"
+              />
+              {mode === "signup" && <p className="text-base">At least 8 characters. Your phone can suggest a strong one and remember it for you.</p>}
+            </div>
+          )}
           <Button type="submit" size="lg" className="min-h-14 w-full gap-2 text-xl font-bold" disabled={busy}>
-            <Mail className="size-6" /> {busy ? "Sending…" : "Send me a link"}
+            {mode === "signin" && <><LogIn className="size-6" /> {busy ? "Signing in…" : "Sign in"}</>}
+            {mode === "signup" && <><UserPlus className="size-6" /> {busy ? "Creating…" : "Create account"}</>}
+            {(mode === "link" || mode === "forgot") && <><Mail className="size-6" /> {busy ? "Sending…" : "Send me a link"}</>}
           </Button>
+          <div className="flex flex-col items-start gap-1">
+            {mode !== "forgot" && (
+              <Button type="button" variant="link" className="min-h-12 gap-2 px-0 text-lg" onClick={() => setMode("forgot")}>
+                <KeyRound className="size-5" /> Forgot password, or used email links before?
+              </Button>
+            )}
+            {mode !== "link" && (
+              <Button type="button" variant="link" className="min-h-12 gap-2 px-0 text-lg" onClick={() => setMode("link")}>
+                <Mail className="size-5" /> Email me a sign-in link instead
+              </Button>
+            )}
+            {!needsPassword && (
+              <Button type="button" variant="link" className="min-h-12 px-0 text-lg" onClick={() => setMode("signin")}>
+                Back to sign in with password
+              </Button>
+            )}
+          </div>
         </form>
       )}
     </div>

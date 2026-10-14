@@ -39,6 +39,7 @@ Rules:
 - Coloured (yellow/green) phlegm does NOT by itself mean antibiotics are needed; say so when relevant.
 - Expired medicines must be flagged as not to be used.
 - Chest pain, difficulty breathing, confusion, high fever over 39.5C in elderly, coughing blood, stroke signs => urgency "emergency".
+- If two relevant cabinet medicines share an active ingredient, warn in their caution about accidental double-dosing.
 - Elderly users: lean toward recommending a doctor visit.`;
 
 export const checkSymptoms = createServerFn({ method: "POST" })
@@ -55,6 +56,7 @@ export const checkSymptoms = createServerFn({ method: "POST" })
             treats: z.string().max(500).nullable(),
             is_antibiotic: z.boolean(),
             expired: z.boolean(),
+            ingredients: z.array(z.string().max(120)).max(20).optional(),
           }),
         )
         .max(100),
@@ -67,7 +69,7 @@ export const checkSymptoms = createServerFn({ method: "POST" })
       ? data.cabinet
           .map(
             (c) =>
-              `- ${c.name}${c.generic ? ` (${c.generic})` : ""}${c.strength ? ` ${c.strength}` : ""}; treats: ${c.treats ?? "unknown"}${c.is_antibiotic ? "; ANTIBIOTIC" : ""}${c.expired ? "; EXPIRED" : ""}`,
+              `- ${c.name}${c.generic ? ` (${c.generic})` : ""}${c.strength ? ` ${c.strength}` : ""}; treats: ${c.treats ?? "unknown"}${c.ingredients?.length ? `; ingredients: ${c.ingredients.join(", ")}` : ""}${c.is_antibiotic ? "; ANTIBIOTIC" : ""}${c.expired ? "; EXPIRED" : ""}`,
           )
           .join("\n")
       : "(cabinet is empty)";

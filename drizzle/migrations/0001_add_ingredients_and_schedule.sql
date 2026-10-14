@@ -1,0 +1,1 @@
+ALTER TABLE public.medicines ADD COLUMN IF NOT EXISTS active_ingredients text[] NOT NULL DEFAULT '{}', ADD COLUMN IF NOT EXISTS time_slots text[] NOT NULL DEFAULT '{}';

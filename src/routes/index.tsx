@@ -1,21 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { Camera, ImageUp, Search, Loader2, Save, Lightbulb } from "lucide-react";
+import { Camera, ImageUp, Search, Loader2, Lightbulb, ScanLine } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LiveViewfinder } from "@/components/live-viewfinder";
+import { ScanReview } from "@/components/scan-review";
+import { listMedicines } from "@/lib/cabinet";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MedicineCard } from "@/components/medicine-card";
 import { scanMedicine } from "@/lib/med.functions";
-import type { ScanResult } from "@/lib/med-types";
+import { medName, type ScanResult } from "@/lib/med-types";
 import { useAuth } from "@/hooks/use-auth";
-import { saveMedicine } from "@/lib/cabinet";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "MedScan — Scan a medicine" },
+      { title: "MedPalScan — Scan a medicine" },
       { name: "description", content: "Take a photo of a medicine label or box to see what it is, in plain language." },
-      { property: "og:title", content: "MedScan — Scan a medicine" },
+      { property: "og:title", content: "MedPalScan — Scan a medicine" },
       { property: "og:description", content: "Easy medicine identification for older adults." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -70,14 +72,15 @@ function ScanPage() {
   const [results, setResults] = useState<ScanResult[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [saved, setSaved] = useState<number[]>([]);
+  const [live, setLive] = useState(false);
   const { user } = useAuth();
+  const qc = useQueryClient();
+  const cab = useQuery({ queryKey: ["medicines", user?.id], queryFn: listMedicines, enabled: !!user });
 
   async function run(input: { imageBase64?: string; mediaType?: string; query?: string }, source: string) {
     setLoading(true);
     setResults([]);
     setNote(null);
-    setSaved([]);
     setFailed(false);
     try {
       const r = await scanMedicine({ data: input });
@@ -105,18 +108,6 @@ function ScanPage() {
     }
   }
 
-  async function onSave(i: number) {
-    const m = results[i];
-    if (!m) return;
-    try {
-      await saveMedicine(m, m.source ?? "scan");
-      setSaved((s) => [...s, i]);
-      toast.success("Saved to My Cabinet");
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
-
   const identified = results.map((m, i) => ({ m, i })).filter((x) => x.m.identified);
 
   return (
@@ -135,6 +126,19 @@ function ScanPage() {
           <li>For prescriptions, include the pharmacy label.</li>
         </ul>
       </div>
+
+      <Button size="lg" className="min-h-20 w-full gap-3 text-xl font-bold" disabled={loading} onClick={() => setLive(true)}>
+        <ScanLine className="size-8" /> Live scan with guide box
+      </Button>
+      {live && (
+        <LiveViewfinder
+          onCapture={(f) => {
+            setLive(false);
+            onFile(f);
+          }}
+          onClose={() => setLive(false)}
+        />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label
@@ -224,20 +228,12 @@ function ScanPage() {
 
       {!loading &&
         identified.map(({ m, i }) => (
-          <MedicineCard
-            key={i}
-            med={m}
-            actions={
-              user ? (
-                <Button size="lg" className="min-h-12 gap-2 text-base font-bold" onClick={() => onSave(i)} disabled={saved.includes(i)}>
-                  <Save className="size-5" /> {saved.includes(i) ? "Saved" : "Save to My Cabinet"}
-                </Button>
-              ) : (
-                <Button asChild size="lg" variant="secondary" className="min-h-12 text-base font-bold">
-                  <Link to="/account">Add your email to save</Link>
-                </Button>
-              )
-            }
+          <ScanReview
+            key={`${i}-${medName(m)}`}
+            initial={m}
+            cabinet={cab.data ?? []}
+            signedIn={!!user}
+            onSaved={() => qc.invalidateQueries({ queryKey: ["medicines"] })}
           />
         ))}
     </div>

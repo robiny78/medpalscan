@@ -13,6 +13,8 @@ export async function saveMedicine(m: Medicine, source: string) {
     warnings: m.warnings,
     is_antibiotic: m.is_antibiotic,
     instructions: m.instructions,
+    active_ingredients: m.active_ingredients ?? [],
+    time_slots: m.time_slots ?? [],
     source,
     in_cabinet: true,
   });
@@ -23,4 +25,9 @@ export async function listMedicines(): Promise<Medicine[]> {
   const { data, error } = await supabase.from("medicines").select("*").order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []) as Medicine[];
+}
+
+export async function updateSlots(id: string, time_slots: string[]) {
+  const { error } = await supabase.from("medicines").update({ time_slots }).eq("id", id);
+  if (error) throw new Error(error.message);
 }

@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { SpeakButton } from "@/components/speak-button";
 import { useAuth } from "@/hooks/use-auth";
 import { listMedicines } from "@/lib/cabinet";
+import { DuplicateAlerts } from "@/components/duplicate-alerts";
+import { ingredientsOf } from "@/lib/med-types";
 import { checkSymptoms } from "@/lib/med.functions";
 import { expiryStatus, medName, type SymptomAnalysis } from "@/lib/med-types";
 import { cn } from "@/lib/utils";
@@ -80,6 +82,7 @@ function SymptomsPage() {
         treats: m.treats,
         is_antibiotic: m.is_antibiotic,
         expired: expiryStatus(m.expiry_date) === "expired",
+        ingredients: ingredientsOf(m),
       }));
       setRes(await checkSymptoms({ data: { symptoms: picked, details, cabinet } }));
     } catch (e) {
@@ -111,6 +114,8 @@ function SymptomsPage() {
         <ShieldAlert className="size-7 shrink-0" />
         <p>Never take leftover antibiotics without a doctor's direction. This tool gives information only — it does not tell you what to take.</p>
       </div>
+
+      <DuplicateAlerts meds={cab.data ?? []} />
 
       {!user && (
         <p className="rounded-xl bg-muted p-4 text-lg">

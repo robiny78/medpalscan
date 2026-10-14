@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as CabinetRouteImport } from './routes/cabinet'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SymptomsRouteImport } from './routes/symptoms'
+import { Route as TodayRouteImport } from './routes/today'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const SymptomsRoute = SymptomsRouteImport.update({
   path: '/symptoms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TodayRoute = TodayRouteImport.update({
+  id: '/today',
+  path: '/today',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/cabinet': typeof CabinetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/symptoms': typeof SymptomsRoute
+  '/today': typeof TodayRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/cabinet': typeof CabinetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/symptoms': typeof SymptomsRoute
+  '/today': typeof TodayRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,14 +70,22 @@ export interface FileRoutesById {
   '/cabinet': typeof CabinetRoute
   '/reset-password': typeof ResetPasswordRoute
   '/symptoms': typeof SymptomsRoute
+  '/today': typeof TodayRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/account' | '/cabinet' | '/reset-password' | '/symptoms'
+  fullPaths:
+    '/' | '/account' | '/cabinet' | '/reset-password' | '/symptoms' | '/today'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/account' | '/cabinet' | '/reset-password' | '/symptoms'
+  to: '/' | '/account' | '/cabinet' | '/reset-password' | '/symptoms' | '/today'
   id:
-    '__root__' | '/' | '/account' | '/cabinet' | '/reset-password' | '/symptoms'
+    | '__root__'
+    | '/'
+    | '/account'
+    | '/cabinet'
+    | '/reset-password'
+    | '/symptoms'
+    | '/today'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -78,6 +94,7 @@ export interface RootRouteChildren {
   CabinetRoute: typeof CabinetRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SymptomsRoute: typeof SymptomsRoute
+  TodayRoute: typeof TodayRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -117,6 +134,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SymptomsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/today': {
+      id: '/today'
+      path: '/today'
+      fullPath: '/today'
+      preLoaderRoute: typeof TodayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -126,6 +150,7 @@ const rootRouteChildren: RootRouteChildren = {
   CabinetRoute: CabinetRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SymptomsRoute: SymptomsRoute,
+  TodayRoute: TodayRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

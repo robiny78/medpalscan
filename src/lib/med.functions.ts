@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { ScanResult, SymptomAnalysis } from "./med-types";
+import type { InteractionAlert, ScanResult, SymptomAnalysis } from "./med-types";
 
-const MED_JSON = `{"identified": boolean, "brand_name": string|null, "generic_name": string|null, "strength": string|null, "treats": string|null (plain everyday language, 1-2 short sentences), "prescriber": string|null (doctor or clinic, only if visible), "dispensed_date": "YYYY-MM-DD"|null, "expiry_date": "YYYY-MM-DD" or "YYYY-MM"|null (only if visible), "instructions": string|null (dosing as printed on label, or typical label directions phrased as "Follow the label/your doctor"), "is_antibiotic": boolean, "warnings": string[] (3-5 short plain-language warnings), "note": string|null (e.g. what was unclear)}`;
+const MED_JSON = `{"identified": boolean, "brand_name": string|null, "generic_name": string|null, "strength": string|null, "treats": string|null (plain everyday language, 1-2 short sentences), "prescriber": string|null (doctor or clinic, only if visible), "dispensed_date": "YYYY-MM-DD"|null, "expiry_date": "YYYY-MM-DD" or "YYYY-MM"|null (only if visible), "instructions": string|null (dosing as printed on label, or typical label directions phrased as "Follow the label/your doctor"), "active_ingredients": string[] (each active ingredient by international generic name, e.g. "paracetamol"), "is_antibiotic": boolean, "warnings": string[] (3-5 short plain-language warnings), "note": string|null (e.g. what was unclear)}`;
 
 const SCAN_SYSTEM = `You help elderly people identify medicines from packaging photos or names. A photo may show ONE OR SEVERAL different medicines — identify each one separately. Reply with ONLY a JSON object, no markdown, matching: {"medicines": [${MED_JSON}], "note": string|null}
 Rules: one entry per distinct medicine visible. Never invent prescriber, dates, or strength that are not visible/provided — use null. Use simple words a 75-year-old understands. Informational only, never prescribe. If a medicine cannot be identified, include it with identified=false and explain in its note. If nothing is identifiable, return an empty medicines array and explain in note.`;
@@ -26,7 +26,7 @@ export const scanMedicine = createServerFn({ method: "POST" })
       : [{ type: "text" as const, text: `The user typed this medicine name: "${data.query}". Describe it as a single entry. Prescriber and dates are unknown (null).` }];
     const r = await aiJson<{ medicines?: ScanResult[]; note?: string | null }>(SCAN_SYSTEM, [{ role: "user", content }]);
     const medicines = (Array.isArray(r.medicines) ? r.medicines : []).map(
-      (m) => ({ ...m, warnings: Array.isArray(m.warnings) ? m.warnings : [] }) as ScanResult,
+      (m) => ({ ...m, warnings: Array.isArray(m.warnings) ? m.warnings : [], active_ingredients: Array.isArray(m.active_ingredients) ? m.active_ingredients : [], time_slots: [] }) as ScanResult,
     );
     return { medicines, note: r.note ?? null };
   });
@@ -39,6 +39,7 @@ Rules:
 - Coloured (yellow/green) phlegm does NOT by itself mean antibiotics are needed; say so when relevant.
 - Expired medicines must be flagged as not to be used.
 - Chest pain, difficulty breathing, confusion, high fever over 39.5C in elderly, coughing blood, stroke signs => urgency "emergency".
+- If two relevant cabinet medicines share an active ingredient, warn in their caution about accidental double-dosing.
 - Elderly users: lean toward recommending a doctor visit.`;
 
 export const checkSymptoms = createServerFn({ method: "POST" })
@@ -55,6 +56,7 @@ export const checkSymptoms = createServerFn({ method: "POST" })
             treats: z.string().max(500).nullable(),
             is_antibiotic: z.boolean(),
             expired: z.boolean(),
+            ingredients: z.array(z.string().max(120)).max(20).optional(),
           }),
         )
         .max(100),
@@ -67,7 +69,7 @@ export const checkSymptoms = createServerFn({ method: "POST" })
       ? data.cabinet
           .map(
             (c) =>
-              `- ${c.name}${c.generic ? ` (${c.generic})` : ""}${c.strength ? ` ${c.strength}` : ""}; treats: ${c.treats ?? "unknown"}${c.is_antibiotic ? "; ANTIBIOTIC" : ""}${c.expired ? "; EXPIRED" : ""}`,
+              `- ${c.name}${c.generic ? ` (${c.generic})` : ""}${c.strength ? ` ${c.strength}` : ""}; treats: ${c.treats ?? "unknown"}${c.ingredients?.length ? `; ingredients: ${c.ingredients.join(", ")}` : ""}${c.is_antibiotic ? "; ANTIBIOTIC" : ""}${c.expired ? "; EXPIRED" : ""}`,
           )
           .join("\n")
       : "(cabinet is empty)";
@@ -81,4 +83,20 @@ export const checkSymptoms = createServerFn({ method: "POST" })
       antibiotic_warning: r.antibiotic_warning ?? null,
       next_steps: r.next_steps ?? [],
     } as SymptomAnalysis;
+  });
+
+const INTERACTION_SYSTEM = `You check a NEW medicine against an elderly person's existing medicine cabinet for safety. Reply with ONLY JSON: {"alerts": [{"severity": "high"|"moderate"|"low", "medicines": string[] (names involved), "message": string (1-2 plain sentences a 75-year-old understands, ending with advice to ask a pharmacist or doctor)}]}
+Flag: the same active ingredient in two products (double-dosing risk, e.g. Panadol + Tylenol both paracetamol), well-known harmful interactions, and same-class duplicates (e.g. two NSAIDs). Do not invent minor theoretical issues. Never tell the user to stop or start a medicine. Empty alerts array if nothing notable.`;
+
+const medLite = z.object({ name: z.string().max(200), ingredients: z.array(z.string().max(120)).max(20) });
+
+export const checkInteractions = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ med: medLite, cabinet: z.array(medLite).max(100) }))
+  .handler(async ({ data }) => {
+    if (!data.cabinet.length) return { alerts: [] as InteractionAlert[] };
+    const { aiJson } = await import("./ai.server");
+    const r = await aiJson<{ alerts?: InteractionAlert[] }>(INTERACTION_SYSTEM, [
+      { role: "user", content: [{ type: "text", text: JSON.stringify(data) }] },
+    ]);
+    return { alerts: Array.isArray(r.alerts) ? r.alerts : [] };
   });

@@ -10,6 +10,8 @@ export type Medicine = {
   warnings: string[];
   is_antibiotic: boolean;
   instructions: string | null;
+  active_ingredients: string[];
+  time_slots: string[];
   source?: string;
   in_cabinet?: boolean;
   created_at?: string;
@@ -60,3 +62,53 @@ export function medSpeech(m: Medicine) {
     .filter(Boolean)
     .join(" ");
 }
+
+export const SLOTS = [
+  { id: "morning", label: "Morning", emoji: "🌅" },
+  { id: "afternoon", label: "Afternoon", emoji: "☀️" },
+  { id: "evening", label: "Evening", emoji: "🌙" },
+  { id: "bedtime", label: "Bedtime", emoji: "🛌" },
+] as const;
+
+const SYNONYMS: Record<string, string> = {
+  acetaminophen: "paracetamol",
+  apap: "paracetamol",
+  "acetylsalicylic acid": "aspirin",
+  salbutamol: "albuterol",
+  adrenaline: "epinephrine",
+  frusemide: "furosemide",
+  amoxycillin: "amoxicillin",
+};
+
+export function normIngredient(s: string) {
+  const k = s
+    .toLowerCase()
+    .replace(/\(.*?\)/g, "")
+    .replace(/\b(hydrochloride|hcl|sodium|potassium|calcium|maleate|besylate|besilate|succinate|tartrate|sulfate|sulphate|citrate|\d+(\.\d+)?\s*(mg|mcg|g|ml|%))\b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return SYNONYMS[k] ?? k;
+}
+
+export function ingredientsOf(m: Pick<Medicine, "active_ingredients" | "generic_name">) {
+  const list = m.active_ingredients?.length ? m.active_ingredients : m.generic_name ? m.generic_name.split(/[,+/&]| and /i) : [];
+  return [...new Set(list.map(normIngredient).filter(Boolean))];
+}
+
+/** Medicines in `others` that share an active ingredient with `m`. */
+export function sharedIngredients(m: Medicine, others: Medicine[]) {
+  const mine = new Set(ingredientsOf(m));
+  return others
+    .filter((o) => o.id !== m.id || !m.id)
+    .map((o) => ({ med: o, shared: ingredientsOf(o).filter((i) => mine.has(i)) }))
+    .filter((x) => x.shared.length > 0);
+}
+
+/** All groups of 2+ cabinet medicines sharing an ingredient. */
+export function cabinetDuplicates(list: Medicine[]) {
+  const map = new Map<string, Medicine[]>();
+  for (const m of list) for (const i of ingredientsOf(m)) map.set(i, [...(map.get(i) ?? []), m]);
+  return [...map.entries()].filter(([, ms]) => ms.length > 1).map(([ingredient, meds]) => ({ ingredient, meds }));
+}
+
+export type InteractionAlert = { severity: "high" | "moderate" | "low"; medicines: string[]; message: string };

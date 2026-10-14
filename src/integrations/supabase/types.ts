@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       medicines: {
         Row: {
+          active_ingredients: string[]
           brand_name: string | null
           created_at: string
           dispensed_date: string | null
@@ -28,11 +29,13 @@ export type Database = {
           prescriber: string | null
           source: string
           strength: string | null
+          time_slots: string[]
           treats: string | null
           user_id: string
           warnings: string[]
         }
         Insert: {
+          active_ingredients?: string[]
           brand_name?: string | null
           created_at?: string
           dispensed_date?: string | null
@@ -45,11 +48,13 @@ export type Database = {
           prescriber?: string | null
           source?: string
           strength?: string | null
+          time_slots?: string[]
           treats?: string | null
           user_id?: string
           warnings?: string[]
         }
         Update: {
+          active_ingredients?: string[]
           brand_name?: string | null
           created_at?: string
           dispensed_date?: string | null
@@ -62,6 +67,7 @@ export type Database = {
           prescriber?: string | null
           source?: string
           strength?: string | null
+          time_slots?: string[]
           treats?: string | null
           user_id?: string
           warnings?: string[]

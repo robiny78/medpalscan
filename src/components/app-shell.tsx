@@ -46,7 +46,8 @@ function FontToggle() {
 
 const NAV = [
   { to: "/", label: "Scan", icon: ScanLine },
-  { to: "/cabinet", label: "My Cabinet", icon: Archive },
+  { to: "/today", label: "Today", icon: CalendarClock },
+  { to: "/cabinet", label: "Cabinet", icon: Archive },
   { to: "/symptoms", label: "Symptoms", icon: HeartPulse },
   { to: "/account", label: "Account", icon: UserRound },
 ] as const;

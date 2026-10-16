@@ -49,11 +49,12 @@ function friendlyError(err: unknown): Error {
 export async function aiJson<T>(system: string, messages: ModelMessage[]): Promise<T> {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) throw new Error("AI is not configured.");
+  const gw = createRunIdFetch();
   const provider = createOpenAI({
     baseURL: "https://ai.gateway.lovable.dev/v1",
     apiKey,
     headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-    fetch: createRunIdFetch(),
+    fetch: gw.fetch,
   });
   let text: string;
   let finish: string | undefined;

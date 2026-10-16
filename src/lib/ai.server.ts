@@ -32,8 +32,6 @@ function friendlyError(err: unknown): Error {
     return new Error("Too many requests right now. Please wait a minute and try again.");
   if ((status === 403 && /territory|region/i.test(detail)) || /prohibited.*territory/i.test(detail))
     return new Error("The photo reader isn't available from your current location right now. Please type the medicine name instead.");
-  if (status === 402) return new Error("The AI service is out of credits. Please ask the app owner to top up.");
-  if (status === 429) return new Error("Too many requests right now. Please wait a minute and try again.");
   if (status === 403) return new Error("The AI service declined this request.");
   return new Error("The AI analysis could not be completed. Please try again or type the medicine name.");
 }

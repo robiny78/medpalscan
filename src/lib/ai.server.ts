@@ -4,15 +4,24 @@ import { streamText, type ModelMessage } from "ai";
 const LOVABLE_AIG_RUN_ID_HEADER = "X-Lovable-AIG-Run-ID";
 const MODEL = "openai/gpt-6-astra";
 
+type GatewayError = { status: number; body: string };
+
 function createRunIdFetch() {
   let runId: string | undefined;
-  return async (input: RequestInfo | URL, init?: RequestInit) => {
+  let gatewayError: GatewayError | undefined;
+  const fetchFn = async (input: RequestInfo | URL, init?: RequestInit) => {
     const headers = new Headers(init?.headers);
     if (runId && !headers.has(LOVABLE_AIG_RUN_ID_HEADER)) headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
     const res = await fetch(input, { ...init, headers });
     runId ??= res.headers.get(LOVABLE_AIG_RUN_ID_HEADER)?.trim() || undefined;
+    if (!res.ok) {
+      // Capture the gateway's real error (e.g. 402 out of credits) — the SDK
+      // otherwise swallows it and reports a generic "no output generated".
+      gatewayError = { status: res.status, body: await res.clone().text().catch(() => "") };
+    }
     return res;
   };
+  return { fetch: fetchFn, getGatewayError: () => gatewayError };
 }
 
 function friendlyError(err: unknown): Error {

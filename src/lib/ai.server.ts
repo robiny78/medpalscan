@@ -4,25 +4,43 @@ import { streamText, type ModelMessage } from "ai";
 const LOVABLE_AIG_RUN_ID_HEADER = "X-Lovable-AIG-Run-ID";
 const MODEL = "openai/gpt-6-astra";
 
+type GatewayError = { status: number; body: string };
+
 function createRunIdFetch() {
   let runId: string | undefined;
-  return async (input: RequestInfo | URL, init?: RequestInit) => {
+  let gatewayError: GatewayError | undefined;
+  const fetchFn = async (input: RequestInfo | URL, init?: RequestInit) => {
     const headers = new Headers(init?.headers);
     if (runId && !headers.has(LOVABLE_AIG_RUN_ID_HEADER)) headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
     const res = await fetch(input, { ...init, headers });
     runId ??= res.headers.get(LOVABLE_AIG_RUN_ID_HEADER)?.trim() || undefined;
+    if (!res.ok) {
+      // Capture the gateway's real error (e.g. 402 out of credits) — the SDK
+      // otherwise swallows it and reports a generic "no output generated".
+      gatewayError = { status: res.status, body: await res.clone().text().catch(() => "") };
+    }
     return res;
   };
+  return { fetch: fetchFn, getGatewayError: () => gatewayError };
 }
 
 function friendlyError(err: unknown): Error {
-  const e = err as { statusCode?: number; message?: string; responseBody?: string };
-  const status = e?.statusCode;
-  const detail = `${e?.message ?? ""} ${e?.responseBody ?? ""}`;
-  if (status === 403 && /territory|region/i.test(detail))
+  // Walk the whole cause chain — the SDK often wraps gateway errors
+  // (e.g. AI_NoOutputGeneratedError) and hides the real status inside.
+  let detail = "";
+  let status: number | undefined;
+  let e = err as { statusCode?: number; message?: string; responseBody?: string; cause?: unknown } | undefined;
+  while (e) {
+    detail += ` ${e.message ?? ""} ${e.responseBody ?? ""}`;
+    status ??= e.statusCode;
+    e = e.cause as typeof e;
+  }
+  if (status === 402 || /payment_required|not enough credits|insufficient.*credits/i.test(detail))
+    return new Error("The AI service is out of credits. Please ask the app owner to top up.");
+  if (status === 429 || /rate.?limit|too many requests/i.test(detail))
+    return new Error("Too many requests right now. Please wait a minute and try again.");
+  if ((status === 403 && /territory|region/i.test(detail)) || /prohibited.*territory/i.test(detail))
     return new Error("The photo reader isn't available from your current location right now. Please type the medicine name instead.");
-  if (status === 402) return new Error("The AI service is out of credits. Please ask the app owner to top up.");
-  if (status === 429) return new Error("Too many requests right now. Please wait a minute and try again.");
   if (status === 403) return new Error("The AI service declined this request.");
   return new Error("The AI analysis could not be completed. Please try again or type the medicine name.");
 }
@@ -31,11 +49,12 @@ function friendlyError(err: unknown): Error {
 export async function aiJson<T>(system: string, messages: ModelMessage[]): Promise<T> {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) throw new Error("AI is not configured.");
+  const gw = createRunIdFetch();
   const provider = createOpenAI({
     baseURL: "https://ai.gateway.lovable.dev/v1",
     apiKey,
     headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-    fetch: createRunIdFetch(),
+    fetch: gw.fetch,
   });
   let text: string;
   let finish: string | undefined;

@@ -95,7 +95,7 @@ function EmergencyBanner() {
 
   const locate = () => {
     if (!navigator.geolocation) {
-      setLocationMessage("Location sharing is not available in this browser.");
+      fallBackToSingapore();
       return;
     }
     setLocating(true);
@@ -120,14 +120,13 @@ function EmergencyBanner() {
           localStorage.setItem("medscan-emergency-region", JSON.stringify(next));
           setLocationMessage(`Emergency number for ${next.country}.`);
         } catch {
-          setLocationMessage("We could not confirm your region. Check your local emergency number.");
+          fallBackToSingapore();
         } finally {
           setLocating(false);
         }
       },
       () => {
-        setLocating(false);
-        setLocationMessage("Location was not shared. Check your local emergency number.");
+        fallBackToSingapore();
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 86400000 },
     );

@@ -16,10 +16,21 @@ function createRunIdFetch() {
 }
 
 function friendlyError(err: unknown): Error {
-  const e = err as { statusCode?: number; message?: string; responseBody?: string };
-  const status = e?.statusCode;
-  const detail = `${e?.message ?? ""} ${e?.responseBody ?? ""}`;
-  if (status === 403 && /territory|region/i.test(detail))
+  // Walk the whole cause chain — the SDK often wraps gateway errors
+  // (e.g. AI_NoOutputGeneratedError) and hides the real status inside.
+  let detail = "";
+  let status: number | undefined;
+  let e = err as { statusCode?: number; message?: string; responseBody?: string; cause?: unknown } | undefined;
+  while (e) {
+    detail += ` ${e.message ?? ""} ${e.responseBody ?? ""}`;
+    status ??= e.statusCode;
+    e = e.cause as typeof e;
+  }
+  if (status === 402 || /payment_required|not enough credits|insufficient.*credits/i.test(detail))
+    return new Error("The AI service is out of credits. Please ask the app owner to top up.");
+  if (status === 429 || /rate.?limit|too many requests/i.test(detail))
+    return new Error("Too many requests right now. Please wait a minute and try again.");
+  if ((status === 403 && /territory|region/i.test(detail)) || /prohibited.*territory/i.test(detail))
     return new Error("The photo reader isn't available from your current location right now. Please type the medicine name instead.");
   if (status === 402) return new Error("The AI service is out of credits. Please ask the app owner to top up.");
   if (status === 429) return new Error("Too many requests right now. Please wait a minute and try again.");

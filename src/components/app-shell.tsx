@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Phone, ScanLine, Archive, HeartPulse, UserRound, Info, Type, MapPin, LoaderCircle, CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -58,12 +58,26 @@ const EMERGENCY_NUMBERS: Record<string, string> = {
   TH: "1669", TW: "119", US: "911",
 };
 
+const SG_EMERGENCY_NUMBER = "995";
+
 type EmergencyRegion = { country: string; number: string };
 
 function EmergencyBanner() {
   const [region, setRegion] = useState<EmergencyRegion>({ country: "your region", number: "112" });
   const [locating, setLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState("Share your location to show the correct local number.");
+  const didFallBack = useRef(false);
+
+  // Location denied/unavailable/failed: treat Singapore as the home region and
+  // dial 995 straight away instead of leaving the user to find the number.
+  const fallBackToSingapore = () => {
+    setLocating(false);
+    setRegion({ country: "Singapore", number: SG_EMERGENCY_NUMBER });
+    setLocationMessage(`We could not confirm your region. Calling Singapore emergency services on ${SG_EMERGENCY_NUMBER}.`);
+    if (didFallBack.current) return;
+    didFallBack.current = true;
+    window.location.href = `tel:${SG_EMERGENCY_NUMBER}`;
+  };
 
   useEffect(() => {
     const saved = localStorage.getItem("medscan-emergency-region");
@@ -81,7 +95,7 @@ function EmergencyBanner() {
 
   const locate = () => {
     if (!navigator.geolocation) {
-      setLocationMessage("Location sharing is not available in this browser.");
+      fallBackToSingapore();
       return;
     }
     setLocating(true);
@@ -106,14 +120,13 @@ function EmergencyBanner() {
           localStorage.setItem("medscan-emergency-region", JSON.stringify(next));
           setLocationMessage(`Emergency number for ${next.country}.`);
         } catch {
-          setLocationMessage("We could not confirm your region. Check your local emergency number.");
+          fallBackToSingapore();
         } finally {
           setLocating(false);
         }
       },
       () => {
-        setLocating(false);
-        setLocationMessage("Location was not shared. Check your local emergency number.");
+        fallBackToSingapore();
       },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 86400000 },
     );

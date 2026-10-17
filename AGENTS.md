@@ -14,3 +14,4 @@
 - Cabinet data lives in the `medicines` table scoped by `user_id` with RLS; sign-in is email + password (browser autofill attributes so iOS Keychain/Face ID can fill it), with magic link as fallback.
 - Expiry status is computed client-side from `expiry_date` (`expiryStatus`) rather than stored — it changes with time.
 - Emergency location lookup is user-initiated in the browser and stores only the resolved country and number, never coordinates — preserves consent and minimizes location data.
+- All three photo entry points share `scan-image.ts` preparation and a schema-validated scanner response — preserves readable label detail and prevents malformed analysis from masquerading as unidentified medicine.

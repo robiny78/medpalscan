@@ -1,19 +1,17 @@
 import { createOpenAI } from "@ai-sdk/openai";
-import { streamText, type ModelMessage } from "ai";
+import { Output, streamText, type ModelMessage } from "ai";
+import type { z } from "zod";
+import { createLovableAiGatewayRunIdFetch } from "./ai-run-id.server.ts";
 
-const LOVABLE_AIG_RUN_ID_HEADER = "X-Lovable-AIG-Run-ID";
 const MODEL = "openai/gpt-6-astra";
 
 type GatewayError = { status: number; body: string };
 
 function createRunIdFetch() {
-  let runId: string | undefined;
+  const tracking = createLovableAiGatewayRunIdFetch();
   let gatewayError: GatewayError | undefined;
   const fetchFn = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const headers = new Headers(init?.headers);
-    if (runId && !headers.has(LOVABLE_AIG_RUN_ID_HEADER)) headers.set(LOVABLE_AIG_RUN_ID_HEADER, runId);
-    const res = await fetch(input, { ...init, headers });
-    runId ??= res.headers.get(LOVABLE_AIG_RUN_ID_HEADER)?.trim() || undefined;
+    const res = await tracking.fetch(input, init);
     if (!res.ok) {
       // Capture the gateway's real error (e.g. 402 out of credits) — the SDK
       // otherwise swallows it and reports a generic "no output generated".
@@ -42,11 +40,12 @@ function friendlyError(err: unknown): Error {
   if ((status === 403 && /territory|region/i.test(detail)) || /prohibited.*territory/i.test(detail))
     return new Error("The photo reader isn't available from your current location right now. Please type the medicine name instead.");
   if (status === 403) return new Error("The AI service declined this request.");
+  if (status === 401) return new Error("The photo reader is not configured correctly. Please contact the app owner.");
   return new Error("The AI analysis could not be completed. Please try again or type the medicine name.");
 }
 
 /** Streams an AI call and returns parsed JSON from the final text. */
-export async function aiJson<T>(system: string, messages: ModelMessage[]): Promise<T> {
+export async function aiJson<T>(system: string, messages: ModelMessage[], schema?: z.ZodType<T>): Promise<T> {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) throw new Error("AI is not configured.");
   const gw = createRunIdFetch();
@@ -61,8 +60,9 @@ export async function aiJson<T>(system: string, messages: ModelMessage[]): Promi
   try {
     const result = streamText({
       model: provider.responses(MODEL),
-      system: `${system}\nAlways answer in JSON.`,
+      instructions: `${system}\nAlways answer in JSON.`,
       messages,
+      ...(schema ? { output: Output.object({ schema }) } : {}),
       maxOutputTokens: 4000,
       maxRetries: 0,
       providerOptions: {
@@ -77,8 +77,15 @@ export async function aiJson<T>(system: string, messages: ModelMessage[]): Promi
     });
     text = await result.text;
     finish = await result.finishReason;
+    const gatewayError = gw.getGatewayError();
+    if (gatewayError) throw { statusCode: gatewayError.status, responseBody: gatewayError.body };
+    if (finish === "content-filter") throw new Error("The AI declined to analyse this.");
+    if (schema) return await result.output as T;
   } catch (err) {
     console.error("AI call failed", err);
+    const gatewayError = gw.getGatewayError();
+    if (gatewayError) throw friendlyError({ statusCode: gatewayError.status, responseBody: gatewayError.body });
+    if (err instanceof Error && err.message === "The AI declined to analyse this.") throw err;
     throw friendlyError(err);
   }
   if (!text?.trim()) {

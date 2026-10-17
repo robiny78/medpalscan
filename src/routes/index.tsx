@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState } from "react";
 import { Camera, ImageUp, Search, Loader2, Lightbulb, ScanLine } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { scanMedicine } from "@/lib/med.functions";
 import { medName, type ScanResult } from "@/lib/med-types";
 import { useAuth } from "@/hooks/use-auth";
+import { resizeImage } from "@/lib/scan-image";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,52 +28,19 @@ export const Route = createFileRoute("/")({
   component: ScanPage,
 });
 
-async function loadImage(file: File): Promise<{ src: CanvasImageSource; w: number; h: number; done: () => void }> {
-  if (typeof createImageBitmap === "function") {
-    try {
-      const bmp = await createImageBitmap(file);
-      return { src: bmp, w: bmp.width, h: bmp.height, done: () => bmp.close() };
-    } catch {
-      /* fall back to <img> */
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const img = await new Promise<HTMLImageElement>((res, rej) => {
-    const i = new Image();
-    i.onload = () => res(i);
-    i.onerror = rej;
-    i.src = url;
-  });
-  return { src: img, w: img.naturalWidth, h: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
-}
-
-async function resizeImage(file: File): Promise<{ base64: string; mediaType: string; preview: string }> {
-  const { src, w, h, done } = await loadImage(file);
-  const max = 1280;
-  const scale = Math.min(1, max / Math.max(w, h));
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(w * scale));
-  c.height = Math.max(1, Math.round(h * scale));
-  const ctx = c.getContext("2d");
-  if (!ctx) throw new Error("no canvas");
-  ctx.drawImage(src, 0, 0, c.width, c.height);
-  done();
-  const dataUrl = c.toDataURL("image/jpeg", 0.8);
-  c.width = c.height = 0; // free memory on iOS
-  const base64 = dataUrl.split(",")[1] ?? "";
-  if (base64.length < 100) throw new Error("empty image");
-  return { base64, mediaType: "image/jpeg", preview: dataUrl };
-}
-
 function ScanPage() {
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const busyRef = useRef(false);
+  const scan = useServerFn(scanMedicine);
   const [results, setResults] = useState<ScanResult[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [serviceError, setServiceError] = useState(false);
   const [live, setLive] = useState(false);
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -82,14 +51,16 @@ function ScanPage() {
     setResults([]);
     setNote(null);
     setFailed(false);
+    setServiceError(false);
     try {
-      const r = await scanMedicine({ data: input });
+      const r = await scan({ data: input });
       const found = r.medicines.map((m) => ({ ...m, source }));
       setResults(found);
       setNote(r.note ?? found.find((m) => !m.identified)?.note ?? null);
       if (!found.some((m) => m.identified)) setFailed(true);
     } catch (e) {
       setFailed(true);
+      setServiceError(true);
       setNote((e as Error).message);
       toast.error((e as Error).message);
     } finally {
@@ -98,16 +69,30 @@ function ScanPage() {
   }
 
   async function onFile(f: File | undefined) {
-    if (!f) return;
+    if (!f || busyRef.current) return;
+    busyRef.current = true;
+    setPreparing(true);
+    setResults([]);
+    setNote(null);
+    setFailed(false);
+    setServiceError(false);
+    setPreview(null);
     try {
       const { base64, mediaType, preview } = await resizeImage(f);
       setPreview(preview);
-      run({ imageBase64: base64, mediaType }, "scan");
+      setPreparing(false);
+      await run({ imageBase64: base64, mediaType }, "scan");
     } catch {
-      toast.error("That photo could not be opened. On iPhone, try taking a new photo, or set Camera › Formats to “Most Compatible”.");
+      setFailed(true);
+      setServiceError(true);
+      setNote("That photo could not be opened. On iPhone, try a screenshot or take a new photo with Camera › Formats set to Most Compatible.");
+    } finally {
+      setPreparing(false);
+      busyRef.current = false;
     }
   }
 
+  const busy = loading || preparing;
   const identified = results.map((m, i) => ({ m, i })).filter((x) => x.m.identified);
 
   return (
@@ -127,7 +112,7 @@ function ScanPage() {
         </ul>
       </div>
 
-      <Button size="lg" className="min-h-20 w-full gap-3 text-xl font-bold" disabled={loading} onClick={() => setLive(true)}>
+      <Button size="lg" className="min-h-20 w-full gap-3 text-xl font-bold" disabled={busy} onClick={() => setLive(true)}>
         <ScanLine className="size-8" /> Live scan with guide box
       </Button>
       {live && (
@@ -142,16 +127,17 @@ function ScanPage() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label
-          className={`relative inline-flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-md bg-primary px-6 text-xl font-bold text-primary-foreground focus-within:ring-4 focus-within:ring-ring ${loading ? "pointer-events-none opacity-50" : ""}`}
+          className={`relative inline-flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-md bg-primary px-6 text-xl font-bold text-primary-foreground focus-within:ring-4 focus-within:ring-ring ${busy ? "pointer-events-none opacity-50" : ""}`}
         >
           <Camera className="size-8" /> Take a photo
           <input
             ref={cameraRef}
+            aria-label="Take a photo"
             type="file"
             accept="image/*"
             capture="environment"
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-            disabled={loading}
+            disabled={busy}
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = "";
@@ -160,15 +146,16 @@ function ScanPage() {
           />
         </label>
         <label
-          className={`relative inline-flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-md border-2 border-foreground/80 bg-background px-6 text-xl font-bold focus-within:ring-4 focus-within:ring-ring ${loading ? "pointer-events-none opacity-50" : ""}`}
+          className={`relative inline-flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-md border-2 border-foreground/80 bg-background px-6 text-xl font-bold focus-within:ring-4 focus-within:ring-ring ${busy ? "pointer-events-none opacity-50" : ""}`}
         >
           <ImageUp className="size-8" /> Upload a photo
           <input
             ref={uploadRef}
+            aria-label="Upload a photo"
             type="file"
             accept="image/*,.heic,.heif"
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-            disabled={loading}
+            disabled={busy}
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = "";
@@ -182,7 +169,7 @@ function ScanPage() {
         className="rounded-2xl border-2 border-foreground/80 bg-card p-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (query.trim()) {
+          if (query.trim() && !busy) {
             setPreview(null);
             run({ query: query.trim() }, "manual");
           }
@@ -199,7 +186,7 @@ function ScanPage() {
             placeholder="e.g. Amoxicillin"
             className="h-14 border-2 text-xl md:text-xl"
           />
-          <Button type="submit" size="lg" className="h-14 gap-2 text-lg font-bold" disabled={loading || !query.trim()}>
+          <Button type="submit" size="lg" className="h-14 gap-2 text-lg font-bold" disabled={busy || !query.trim()}>
             <Search className="size-6" /> Search
           </Button>
         </div>
@@ -207,17 +194,17 @@ function ScanPage() {
 
       {preview && <img src={preview} alt="Your photo" className="max-h-64 rounded-xl border-2 border-foreground/40" />}
 
-      {loading && (
+      {busy && (
         <div className="flex items-center gap-3 rounded-xl bg-muted p-5 text-xl font-bold" role="status">
-          <Loader2 className="size-7 animate-spin" /> Reading your medicines… please wait.
+          <Loader2 className="size-7 animate-spin" /> {preparing ? "Preparing your photo…" : "Reading your medicines… please wait."}
         </div>
       )}
 
-      {failed && !loading && (
-        <div className="rounded-xl border-2 border-destructive bg-destructive/10 p-4 text-lg">
-          <p className="font-bold">We could not clearly identify this medicine.</p>
+      {failed && !busy && (
+        <div role="alert" className="rounded-xl border-2 border-destructive bg-destructive/10 p-4 text-lg">
+          <p className="font-bold">{serviceError ? "The scan could not be completed." : "We could not clearly identify this medicine."}</p>
           {note && <p className="mt-1">{note}</p>}
-          <p className="mt-1">Try another photo, or type the name in the box above.</p>
+          {!serviceError && <p className="mt-1">Move closer to the labels, or type a readable medicine name above. Do not use an unidentified medicine.</p>}
         </div>
       )}
 

@@ -26,6 +26,7 @@ export type Database = {
           in_cabinet: boolean
           instructions: string | null
           is_antibiotic: boolean
+          pill_count: number | null
           prescriber: string | null
           source: string
           strength: string | null
@@ -45,6 +46,7 @@ export type Database = {
           in_cabinet?: boolean
           instructions?: string | null
           is_antibiotic?: boolean
+          pill_count?: number | null
           prescriber?: string | null
           source?: string
           strength?: string | null
@@ -64,6 +66,7 @@ export type Database = {
           in_cabinet?: boolean
           instructions?: string | null
           is_antibiotic?: boolean
+          pill_count?: number | null
           prescriber?: string | null
           source?: string
           strength?: string | null

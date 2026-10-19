@@ -15,6 +15,7 @@ export async function saveMedicine(m: Medicine, source: string) {
     instructions: m.instructions,
     active_ingredients: m.active_ingredients ?? [],
     time_slots: m.time_slots ?? [],
+    pill_count: m.pill_count ?? null,
     source,
     in_cabinet: true,
   });
@@ -29,5 +30,10 @@ export async function listMedicines(): Promise<Medicine[]> {
 
 export async function updateSlots(id: string, time_slots: string[]) {
   const { error } = await supabase.from("medicines").update({ time_slots }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+export async function updatePillCount(id: string, pill_count: number) {
+  const { error } = await supabase.from("medicines").update({ pill_count }).eq("id", id);
   if (error) throw new Error(error.message);
 }

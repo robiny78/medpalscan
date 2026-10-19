@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MedicineCard } from "@/components/medicine-card";
 import { useAuth } from "@/hooks/use-auth";
-import { listMedicines } from "@/lib/cabinet";
+import { listMedicines, updatePillCount } from "@/lib/cabinet";
 import { expiryStatus } from "@/lib/med-types";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,39 @@ export const Route = createFileRoute("/cabinet")({
 });
 
 const FILTERS = ["all", "valid", "expired"] as const;
+
+function PillCounter({ id, count }: { id: string; count: number | null }) {
+  const qc = useQueryClient();
+  const [n, setN] = useState<number | null>(count);
+
+  async function change(delta: number) {
+    const next = Math.max(0, (n ?? 0) + delta);
+    setN(next);
+    try {
+      await updatePillCount(id, next);
+      qc.invalidateQueries({ queryKey: ["medicines"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+      setN(count);
+    }
+  }
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <span className="text-lg font-bold">Pills left:</span>
+      <Button size="lg" variant="outline" className="min-h-12 min-w-14 border-2" aria-label="One pill fewer" onClick={() => change(-1)}>
+        <Minus className="size-6" />
+      </Button>
+      <span className="min-w-12 text-center text-2xl font-bold" aria-live="polite">
+        {n === null ? "—" : n}
+      </span>
+      <Button size="lg" variant="outline" className="min-h-12 min-w-14 border-2" aria-label="One pill more" onClick={() => change(1)}>
+        <Plus className="size-6" />
+      </Button>
+      <span className="text-base text-muted-foreground">Tap − or + after taking pills, so we can warn you when supply is low.</span>
+    </div>
+  );
+}
 
 function CabinetPage() {
   const { user, loading } = useAuth();
@@ -105,6 +138,7 @@ function CabinetPage() {
                 </Button>
               }
             />
+            <PillCounter id={m.id!} count={m.pill_count ?? null} />
           </div>
         ))}
       </div>

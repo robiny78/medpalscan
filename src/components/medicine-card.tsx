@@ -1,5 +1,5 @@
-import { AlertTriangle, CalendarCheck, CalendarX, Pill, Stethoscope, Calendar, ShieldAlert } from "lucide-react";
-import { expiryStatus, medName, medSpeech, type Medicine } from "@/lib/med-types";
+import { AlertTriangle, CalendarCheck, CalendarX, Hourglass, Pill, Pills, Stethoscope, Calendar, ShieldAlert } from "lucide-react";
+import { daysUntilExpiry, expiryStatus, expiringSoon, lowSupply, medName, medSpeech, type Medicine } from "@/lib/med-types";
 import { SpeakButton } from "./speak-button";
 import type { ReactNode } from "react";
 
@@ -47,6 +47,25 @@ export function MedicineCard({ med, actions }: { med: Medicine; actions?: ReactN
         </div>
         <ExpiryBadge expiry={med.expiry_date} />
       </div>
+      {(expiringSoon(med.expiry_date) || lowSupply(med.pill_count)) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {expiringSoon(med.expiry_date) && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning px-3 py-1 text-base font-bold text-warning-foreground">
+              <Hourglass className="size-5" />
+              {(() => {
+                const d = daysUntilExpiry(med.expiry_date);
+                return d === 0 ? "Expiring soon · last day" : d === 1 ? "Expiring soon · 1 day left" : `Expiring soon · ${d} days left`;
+              })()}
+            </span>
+          )}
+          {lowSupply(med.pill_count) && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-warning px-3 py-1 text-base font-bold text-warning-foreground">
+              <Pills className="size-5" /> Low supply · {med.pill_count} pills left
+            </span>
+          )}
+        </div>
+      )}
+
 
       {med.is_antibiotic && (
         <div className="mt-4 flex gap-3 rounded-xl border-2 border-destructive bg-destructive/10 p-3 text-lg font-bold text-destructive">

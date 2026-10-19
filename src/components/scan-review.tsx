@@ -98,6 +98,19 @@ export function ScanReview({ initial, cabinet, signedIn, onSaved }: { initial: S
                   />
                 </label>
               ))}
+              <label className="block">
+                <span className="text-base font-bold">Pills left in the pack (optional)</span>
+                <Input
+                  inputMode="numeric"
+                  value={med.pill_count ?? ""}
+                  placeholder="e.g. 24"
+                  onChange={(e) => {
+                    const v = e.target.value.trim();
+                    setMed((m) => ({ ...m, pill_count: v === "" ? null : Math.max(0, Number(v) || 0) }));
+                  }}
+                  className="mt-1 h-14 border-2 text-xl md:text-xl"
+                />
+              </label>
               <label className="block sm:col-span-2">
                 <span className="text-base font-bold">Active ingredients (comma separated)</span>
                 <Input

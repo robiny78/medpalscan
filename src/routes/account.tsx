@@ -46,7 +46,7 @@ function AccountPage() {
         <Button size="lg" variant="outline" className="min-h-14 gap-2 border-2 text-lg font-bold" onClick={() => supabase.auth.signOut()}>
           <LogOut className="size-6" /> Sign out
         </Button>
-        <HealthcarePortals />
+        <HealthcarePortals userId={user.id} />
       </div>
     );
 

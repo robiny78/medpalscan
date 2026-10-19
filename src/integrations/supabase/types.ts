@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      healthcare_portals: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          url: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       medication_reminder_preferences: {
         Row: {
           afternoon: string

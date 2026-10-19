@@ -1,5 +1,5 @@
 # Healthcare portals
-- [ ] Add adjustable Today calendar alerts with portable export; verify saved settings and exported reminders.
+- [x] Add adjustable Today calendar alerts with portable export; signed-in time saving, 120-alert calendar download and mobile fit verified. Real-phone calendar import and alert sound remain device-only.
 - [x] Add and verify official CPF, Health Buddy and HealthHub shortcuts in both Account states; mobile layout and routing test passed.
 
 # Emergency calls and Today retention

@@ -164,6 +164,9 @@ function TodayPage() {
           <Link to="/" className="font-bold text-primary underline">Scan a medicine</Link>
         </p>
       )}
+      {q.data && q.data.length > 0 && (
+        <DeleteAllSection count={q.data.length} onDeleted={() => qc.invalidateQueries({ queryKey: ["medicines"] })} />
+      )}
     </div>
   );
 }

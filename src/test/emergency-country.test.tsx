@@ -16,10 +16,10 @@ describe("Selected-country emergency calls", () => {
 
   it("keeps a manual country when an earlier location request fails", () => {
     let fail: PositionErrorCallback | undefined;
-    vi.spyOn(window.navigator, "geolocation", "get").mockReturnValue({
+    Object.defineProperty(window.navigator, "geolocation", { configurable: true, get: () => ({
       getCurrentPosition: vi.fn((_success, error) => { fail = error; }),
       watchPosition: vi.fn(), clearWatch: vi.fn(),
-    });
+    }) });
     render(<EmergencyBanner />);
     fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "GB" } });

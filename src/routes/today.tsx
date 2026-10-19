@@ -8,7 +8,7 @@ import { SlotPicker } from "@/components/slot-picker";
 import { DuplicateAlerts } from "@/components/duplicate-alerts";
 import { SpeakButton } from "@/components/speak-button";
 import { useAuth } from "@/hooks/use-auth";
-import { deleteAllMedicines, listMedicines, updateSlots } from "@/lib/cabinet";
+import { clearTodaySchedule, listMedicines, updateSlots } from "@/lib/cabinet";
 import { expiryStatus, medName, SLOTS, type Medicine } from "@/lib/med-types";
 
 export const Route = createFileRoute("/today")({
@@ -55,8 +55,8 @@ function DeleteAllSection({ count, onDeleted }: { count: number; onDeleted: () =
   async function clearAll() {
     setBusy(true);
     try {
-      await deleteAllMedicines();
-      toast.success("All medicines removed. Wishing you good health!");
+      await clearTodaySchedule();
+      toast.success("Today's schedule cleared. Your Cabinet medicines are kept.");
       setConfirming(false);
       onDeleted();
     } catch (e) {
@@ -68,22 +68,22 @@ function DeleteAllSection({ count, onDeleted }: { count: number; onDeleted: () =
 
   return (
     <section className="rounded-2xl border-2 border-destructive/60 bg-card p-5">
-      <h2 className="text-2xl font-bold">Recovered? Clear everything</h2>
+      <h2 className="text-2xl font-bold">Recovered? Clear Today's schedule</h2>
       <p className="mt-1 text-lg">
-        Removes all {count} {count === 1 ? "medicine" : "medicines"} from your cabinet and schedule. This cannot be undone.
+        Removes all {count} {count === 1 ? "medicine" : "medicines"} from Today's schedule only. Your saved Cabinet medicines stay.
       </p>
       {confirming ? (
         <div className="mt-4 flex flex-wrap gap-3">
           <Button variant="destructive" size="lg" className="min-h-14 gap-2 text-xl font-bold" disabled={busy} onClick={clearAll}>
-            <Trash2 className="size-5" /> {busy ? "Removing…" : "Yes, delete everything"}
+            <Trash2 className="size-5" /> {busy ? "Clearing…" : "Yes, clear Today's schedule"}
           </Button>
           <Button variant="outline" size="lg" className="min-h-14 border-2 text-xl font-bold" disabled={busy} onClick={() => setConfirming(false)}>
-            Keep my medicines
+            Keep my schedule
           </Button>
         </div>
       ) : (
         <Button variant="destructive" size="lg" className="mt-4 min-h-14 gap-2 text-xl font-bold" onClick={() => setConfirming(true)}>
-          <Trash2 className="size-5" /> Delete all medicines
+          <Trash2 className="size-5" /> Clear all from Today
         </Button>
       )}
     </section>
@@ -107,12 +107,12 @@ function TodayPage() {
       </div>
     );
 
-  const meds = (q.data ?? []).filter((m) => m.in_cabinet !== false && expiryStatus(m.expiry_date) !== "expired");
-  const unscheduled = meds.filter((m) => !m.time_slots?.length);
+  const meds = (q.data ?? []).filter((m) => m.in_cabinet !== false && expiryStatus(m.expiry_date) !== "expired" && m.time_slots?.length);
 
   async function change(m: Medicine, slots: string[]) {
+    if (!m.id) return;
     try {
-      await updateSlots(m.id!, slots);
+      await updateSlots(m.id, slots);
       qc.invalidateQueries({ queryKey: ["medicines"] });
     } catch (e) {
       toast.error((e as Error).message);
@@ -149,23 +149,14 @@ function TodayPage() {
         );
       })}
 
-      {unscheduled.length > 0 && (
-        <section className="rounded-2xl border-2 border-warning-foreground/50 bg-warning/40 p-5">
-          <h2 className="text-2xl font-bold">Not scheduled yet</h2>
-          <p className="text-lg">Tap “Times” to choose when you take each one.</p>
-          <ul className="mt-4 space-y-3">
-            {unscheduled.map((m) => <MedRow key={m.id} m={m} onChange={(v) => change(m, v)} />)}
-          </ul>
-        </section>
-      )}
       {q.data && meds.length === 0 && (
         <p className="rounded-xl bg-muted p-5 text-xl">
-          No medicines yet.{" "}
-          <Link to="/" className="font-bold text-primary underline">Scan a medicine</Link>
+          No medicines scheduled.{" "}
+          <Link to="/cabinet" className="font-bold text-primary underline">View your Cabinet</Link>
         </p>
       )}
-      {q.data && q.data.length > 0 && (
-        <DeleteAllSection count={q.data.length} onDeleted={() => qc.invalidateQueries({ queryKey: ["medicines"] })} />
+      {q.data && meds.length > 0 && (
+        <DeleteAllSection count={meds.length} onDeleted={() => qc.invalidateQueries({ queryKey: ["medicines"] })} />
       )}
     </div>
   );

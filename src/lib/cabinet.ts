@@ -38,7 +38,7 @@ export async function updatePillCount(id: string, pill_count: number) {
   if (error) throw new Error(error.message);
 }
 
-export async function deleteAllMedicines() {
-  const { error } = await supabase.from("medicines").delete().not("id", "is", null);
+export async function clearTodaySchedule() {
+  const { error } = await supabase.from("medicines").update({ time_slots: [] }).not("id", "is", null);
   if (error) throw new Error(error.message);
 }

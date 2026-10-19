@@ -29,6 +29,13 @@
       "when": 1792395204519,
       "tag": "0003_add_calendar_reminder_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792396019477,
+      "tag": "0004_add_personal_healthcare_portals",
+      "breakpoints": true
     }
   ]
 }

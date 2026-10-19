@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const portalSchema = z.object({
   name: z.string().trim().min(1, "Enter the institution name.").max(100, "Keep the name under 100 characters."),
-  url: z.string().trim().transform((value) => /^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`)
+  url: z.string().trim().refine((value) => !value.startsWith("//"), "Enter the full website address.").transform((value) => /^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`)
     .pipe(z.string().max(2048, "This website address is too long.").url("Enter a valid website address."))
     .refine((value) => {
       try {

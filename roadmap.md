@@ -1,5 +1,5 @@
 # Healthcare portals
-- [ ] Add and verify official CPF, Health Buddy and HealthHub shortcuts in both Account states.
+- [x] Add and verify official CPF, Health Buddy and HealthHub shortcuts in both Account states; mobile layout and routing test passed.
 
 # Emergency calls and Today retention
 - [x] Verify explicit phone-dialler handoff on an emergency tap for the selected country (browser requested tel:995 and tel:000; seven tests passed; physical iPhone call confirmation remains device-only).

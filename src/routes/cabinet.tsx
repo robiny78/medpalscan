@@ -101,7 +101,8 @@ function CabinetPage() {
           {[{ id: "all" as const, label: "All types" }, ...MEDICINE_CATEGORIES].map((c) => (
             <Button key={c.id} variant={categoryFilter === c.id ? "default" : "outline"}
               aria-pressed={categoryFilter === c.id} onClick={() => setCategoryFilter(c.id)}
-              className="min-h-14 whitespace-normal border-2 px-2 text-base font-bold">
+              className={cn("min-h-14 whitespace-normal border-2 px-2 text-base font-bold",
+                categoryFilter === c.id ? "hover:bg-primary hover:text-primary-foreground" : "text-foreground")}>
               {c.label} ({filterMedicines(q.data ?? [], c.id, filter).length})
             </Button>
           ))}
@@ -111,12 +112,13 @@ function CabinetPage() {
         {FILTERS.map((f) => (
           <Button
             key={f}
+            variant="outline"
             role="tab"
             aria-selected={filter === f}
             onClick={() => setFilter(f)}
             className={cn(
               "min-h-14 rounded-xl border-2 border-foreground/80 text-lg font-bold capitalize",
-              filter === f ? "bg-foreground text-background" : "bg-card",
+              filter === f ? "bg-foreground text-background hover:bg-foreground hover:text-background" : "bg-card text-card-foreground",
             )}
           >
             {f} ({counts[f]})

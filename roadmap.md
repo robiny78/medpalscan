@@ -1,6 +1,6 @@
 # Medicine categories
-- [ ] Add saved TCM / Western categories, correction controls and combined Cabinet filters.
-- [ ] Test category persistence and filtering; verify the signed-in flow.
+- [x] Add saved TCM / Western categories, correction controls and combined Cabinet filters.
+- [x] Test category persistence and filtering; signed-in change/reload/filter flow verified, 18 regression tests passed, and mobile fit checked. Existing medicines remain Uncategorized until selected.
 
 # Quicker account access
 - [x] Enable managed Apple and Google sign-in alongside existing password access.

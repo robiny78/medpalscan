@@ -58,6 +58,13 @@ const EMERGENCY_NUMBERS: Record<string, string> = {
   TH: "1669", TW: "119", US: "911",
 };
 
+const COUNTRY_NAMES: Record<string, string> = {
+  AU: "Australia", CA: "Canada", CN: "China", GB: "United Kingdom", HK: "Hong Kong",
+  ID: "Indonesia", IE: "Ireland", IN: "India", JP: "Japan", KR: "South Korea",
+  MY: "Malaysia", NZ: "New Zealand", PH: "Philippines", SG: "Singapore",
+  TH: "Thailand", TW: "Taiwan", US: "United States",
+};
+
 const SG_EMERGENCY_NUMBER = "995";
 
 type EmergencyRegion = { country: string; number: string };
@@ -65,16 +72,23 @@ type EmergencyRegion = { country: string; number: string };
 function EmergencyBanner() {
   const [region, setRegion] = useState<EmergencyRegion>({ country: "your region", number: "112" });
   const [locating, setLocating] = useState(false);
-  const [locationMessage, setLocationMessage] = useState("Share your location to show the correct local number.");
+  const [locationMessage, setLocationMessage] = useState("Share your location, or pick your country, to show the correct local number.");
   const didFallBack = useRef(false);
 
-  // Location denied/unavailable/failed: treat Singapore as the home region and
-  // dial 995 straight away instead of leaving the user to find the number.
-  const fallBackToSingapore = () => {
+  const saveRegion = (next: EmergencyRegion) => {
+    setRegion(next);
+    localStorage.setItem("medscan-emergency-region", JSON.stringify(next));
+    setLocationMessage(`Emergency number for ${next.country}.`);
+  };
+
+  // Location unavailable: treat Singapore as the home region. Only auto-dial
+  // when the user never interacted (no geolocation support at all); a denied
+  // permission is a choice, so we just show the number instead.
+  const fallBackToSingapore = (autoDial: boolean) => {
     setLocating(false);
     setRegion({ country: "Singapore", number: SG_EMERGENCY_NUMBER });
-    setLocationMessage(`We could not confirm your region. Calling Singapore emergency services on ${SG_EMERGENCY_NUMBER}.`);
-    if (didFallBack.current) return;
+    setLocationMessage(`We could not confirm your region. Singapore emergency services: ${SG_EMERGENCY_NUMBER}. Tap Call Emergency to dial.`);
+    if (!autoDial || didFallBack.current) return;
     didFallBack.current = true;
     window.location.href = `tel:${SG_EMERGENCY_NUMBER}`;
   };
@@ -93,9 +107,20 @@ function EmergencyBanner() {
     }
   }, []);
 
+  const pickCountry = (code: string) => {
+    if (!code || !EMERGENCY_NUMBERS[code]) return;
+    saveRegion({ country: COUNTRY_NAMES[code] ?? code, number: EMERGENCY_NUMBERS[code] });
+  };
+
   const locate = () => {
+    // Safari blocks location sharing inside embedded previews (iframes); the
+    // request fails silently with no prompt. Say so instead of dialing.
+    if (window.self !== window.top) {
+      setLocationMessage("Location sharing is blocked in this preview. It works on the published app — or pick your country below.");
+      return;
+    }
     if (!navigator.geolocation) {
-      fallBackToSingapore();
+      fallBackToSingapore(true);
       return;
     }
     setLocating(true);
@@ -112,23 +137,27 @@ function EmergencyBanner() {
           if (!response.ok) throw new Error("Location lookup failed");
           const data = (await response.json()) as { countryCode?: string; countryName?: string };
           const code = data.countryCode?.toUpperCase();
-          const next = {
+          saveRegion({
             country: data.countryName || "your region",
             number: (code && EMERGENCY_NUMBERS[code]) || "112",
-          };
-          setRegion(next);
-          localStorage.setItem("medscan-emergency-region", JSON.stringify(next));
-          setLocationMessage(`Emergency number for ${next.country}.`);
+          });
         } catch {
-          fallBackToSingapore();
+          fallBackToSingapore(false);
         } finally {
           setLocating(false);
         }
       },
-      () => {
-        fallBackToSingapore();
+      (error) => {
+        setLocating(false);
+        if (error.code === error.PERMISSION_DENIED) {
+          // On iPhone: Settings > Privacy & Security > Location Services > Safari.
+          setRegion({ country: "Singapore", number: SG_EMERGENCY_NUMBER });
+          setLocationMessage("Location permission was denied. On iPhone, enable it in Settings > Location Services > Safari — or pick your country below.");
+        } else {
+          fallBackToSingapore(false);
+        }
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 86400000 },
+      { enableHighAccuracy: false, timeout: 20000, maximumAge: 86400000 },
     );
   };
 
@@ -139,7 +168,22 @@ function EmergencyBanner() {
           <p className="text-base font-bold">Emergency? Chest pain, trouble breathing, or collapse?</p>
           <p className="mt-1 text-sm font-semibold">{locationMessage}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Choose your country for the emergency number"
+            className="min-h-12 rounded-md border-2 border-emergency-foreground bg-emergency px-2 text-base font-bold text-emergency-foreground"
+            value=""
+            onChange={(e) => pickCountry(e.target.value)}
+          >
+            <option value="" disabled>
+              Country…
+            </option>
+            {Object.entries(COUNTRY_NAMES).map(([code, name]) => (
+              <option key={code} value={code}>
+                {name} ({EMERGENCY_NUMBERS[code]})
+              </option>
+            ))}
+          </select>
           <Button
             type="button"
             variant="outline"

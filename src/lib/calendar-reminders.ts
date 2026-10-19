@@ -29,7 +29,8 @@ export function createReminderCalendar(medicines: Medicine[], raw: ReminderSetti
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day);
     for (const slot of SLOTS) {
       if (!settings.enabled_slots.includes(slot.id)) continue;
-      const [hour, minute] = settings[slot.id].split(":").map(Number);
+      const hour = Number(settings[slot.id].slice(0, 2));
+      const minute = Number(settings[slot.id].slice(3, 5));
       date.setHours(hour, minute, 0, 0);
       if (date <= now) continue;
       const eligible = medicines.some((m) => m.in_cabinet !== false && m.time_slots?.includes(slot.id) && expiryStatus(m.expiry_date) !== "expired" && validOnDate(m.expiry_date, date));
@@ -48,6 +49,8 @@ function validOnDate(expiry: string | null, date: Date) {
   if (!expiry) return true; // Matches Today; remind users to review, not a dosing instruction.
   const m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(expiry);
   if (!m) return true;
-  const end = m[3] ? new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59) : new Date(+m[1], +m[2], 0, 23, 59, 59);
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const end = m[3] ? new Date(year, month - 1, Number(m[3]), 23, 59, 59) : new Date(year, month, 0, 23, 59, 59);
   return end >= date;
 }

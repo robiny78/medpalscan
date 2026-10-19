@@ -19,9 +19,9 @@ import { QUICK_CONDITIONS, type QuickCondition } from "@/lib/symptom-matcher";
 export const Route = createFileRoute("/symptoms")({
   head: () => ({
     meta: [
-      { title: "MedScan — Symptom checker" },
-      { name: "description", content: "Pick your symptoms and see which medicines in your cabinet may be relevant." },
-      { property: "og:title", content: "MedScan — Symptom checker" },
+      { title: "MedPalScan — Symptom checker" },
+      ...
+      { property: "og:title", content: "MedPalScan — Symptom checker" },
       { property: "og:description", content: "Preliminary, informational symptom check against your medicine cabinet." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

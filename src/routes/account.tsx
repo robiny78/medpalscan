@@ -10,9 +10,9 @@ import { useAuth } from "@/hooks/use-auth";
 export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
-      { title: "MedScan — Sign in to save" },
-      { name: "description", content: "Sign in with your email and password to save your scans and medicine cabinet." },
-      { property: "og:title", content: "MedScan — Sign in to save" },
+      { title: "MedPalScan — Sign in to save" },
+      ...
+      { property: "og:title", content: "MedPalScan — Sign in to save" },
       { property: "og:description", content: "Keep your medicine cabinet safe in the cloud." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -1,5 +1,5 @@
 # Healthcare portals
-- [ ] Add adjustable Today push reminders, portable registration and scheduled delivery; verify settings and delivery.
+- [ ] Add adjustable Today calendar alerts with portable export; verify saved settings and exported reminders.
 - [x] Add and verify official CPF, Health Buddy and HealthHub shortcuts in both Account states; mobile layout and routing test passed.
 
 # Emergency calls and Today retention

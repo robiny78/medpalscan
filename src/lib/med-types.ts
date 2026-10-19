@@ -1,5 +1,6 @@
 export type Medicine = {
   id?: string;
+  category?: "tcm" | "western" | "uncategorized";
   brand_name: string | null;
   generic_name: string | null;
   strength: string | null;

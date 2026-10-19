@@ -1,3 +1,7 @@
+# Medicine categories
+- [x] Add saved TCM / Western categories, correction controls and combined Cabinet filters.
+- [x] Test category persistence and filtering; signed-in change/reload/filter flow verified, 18 regression tests passed, and mobile fit checked. Existing medicines remain Uncategorized until selected.
+
 # Quicker account access
 - [x] Enable managed Apple and Google sign-in alongside existing password access.
 - [x] Test successful, redirected and failed sign-in outcomes; six tests passed. Verify Account controls on desktop and phone widths and Google handoff to the managed sign-in path. Real provider login and phone biometric confirmation require device testing.

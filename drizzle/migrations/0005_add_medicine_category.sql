@@ -1,0 +1,1 @@
+ALTER TABLE public.medicines ADD COLUMN category text NOT NULL DEFAULT 'uncategorized' CHECK (category IN ('tcm', 'western', 'uncategorized'));

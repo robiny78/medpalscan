@@ -10,6 +10,8 @@ import { InteractionList } from "@/components/duplicate-alerts";
 import { ingredientsOf, medName, sharedIngredients, type InteractionAlert, type Medicine, type ScanResult } from "@/lib/med-types";
 import { checkInteractions } from "@/lib/med.functions";
 import { saveMedicine } from "@/lib/cabinet";
+import { MedicineCategoryPicker } from "@/components/medicine-category-picker";
+import { medicineCategory } from "@/lib/medicine-categories";
 
 const FIELDS: { key: keyof Medicine; label: string; type?: string; placeholder?: string }[] = [
   { key: "brand_name", label: "Brand name" },
@@ -85,6 +87,7 @@ export function ScanReview({ initial, cabinet, signedIn, onSaved }: { initial: S
       {signedIn && !saved && (
         <section className="space-y-4 rounded-2xl border-2 border-primary bg-card p-5">
           <h3 className="text-2xl font-bold">Before saving</h3>
+          <MedicineCategoryPicker value={medicineCategory(med)} onChange={(category) => setMed((m) => ({ ...m, category }))} />
           {editing && (
             <div className="grid gap-4 sm:grid-cols-2">
               {FIELDS.map((f) => (

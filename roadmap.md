@@ -1,6 +1,6 @@
 # Healthcare portals
-- [ ] Add personal institution portals alongside existing Account links, with saved links and removal.
-- [ ] Verify portal validation, saving, persistence and small-screen fit.
+- [x] Add personal institution portals alongside existing Account links, with saved links and removal.
+- [x] Verify portal validation, saving, persistence and small-screen fit; six tests passed and signed-in add/reload/remove flow verified without page errors.
 - [x] Add adjustable Today calendar alerts with portable export; signed-in time saving, 120-alert calendar download and mobile fit verified. Real-phone calendar import and alert sound remain device-only.
 - [x] Add and verify official CPF, Health Buddy and HealthHub shortcuts in both Account states; mobile layout and routing test passed.
 

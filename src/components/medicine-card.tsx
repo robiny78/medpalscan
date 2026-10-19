@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarCheck, CalendarX, Hourglass, Pill, Pills, Stethoscope, Calendar, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarX, Hourglass, Pill, PillBottle, Stethoscope, Calendar, ShieldAlert } from "lucide-react";
 import { daysUntilExpiry, expiryStatus, expiringSoon, lowSupply, medName, medSpeech, type Medicine } from "@/lib/med-types";
 import { SpeakButton } from "./speak-button";
 import type { ReactNode } from "react";
@@ -60,7 +60,7 @@ export function MedicineCard({ med, actions }: { med: Medicine; actions?: ReactN
           )}
           {lowSupply(med.pill_count) && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-warning px-3 py-1 text-base font-bold text-warning-foreground">
-              <Pills className="size-5" /> Low supply · {med.pill_count} pills left
+              <PillBottle className="size-5" /> Low supply · {med.pill_count} pills left
             </span>
           )}
         </div>

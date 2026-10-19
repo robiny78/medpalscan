@@ -1,6 +1,6 @@
 # Medicine categories
-- [ ] Recognize TCM / Western during live capture and photo uploads, retain corrections and save categories to Cabinet.
-- [ ] Verify real AI recognition, category persistence and scan safeguards.
+- [x] Recognize TCM / Western during live capture and photo uploads, retain corrections and save categories to Cabinet.
+- [x] Verify real AI recognition, category persistence and scan safeguards: mixed sample labels recognized through upload and simulated live camera; both categories saved and read back through signed-in Cabinet; 20 regression tests passed. Physical phone-camera testing remains device-only.
 - [x] Add saved TCM / Western categories, correction controls and combined Cabinet filters.
 - [x] Test category persistence and filtering; signed-in change/reload/filter flow verified, 18 regression tests passed, and mobile fit checked. Existing medicines remain Uncategorized until selected.
 

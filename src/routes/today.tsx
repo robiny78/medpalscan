@@ -48,6 +48,48 @@ function MedRow({ m, onChange }: { m: Medicine; onChange: (slots: string[]) => v
   );
 }
 
+function DeleteAllSection({ count, onDeleted }: { count: number; onDeleted: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function clearAll() {
+    setBusy(true);
+    try {
+      await deleteAllMedicines();
+      toast.success("All medicines removed. Wishing you good health!");
+      setConfirming(false);
+      onDeleted();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border-2 border-destructive/60 bg-card p-5">
+      <h2 className="text-2xl font-bold">Recovered? Clear everything</h2>
+      <p className="mt-1 text-lg">
+        Removes all {count} {count === 1 ? "medicine" : "medicines"} from your cabinet and schedule. This cannot be undone.
+      </p>
+      {confirming ? (
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button variant="destructive" size="lg" className="min-h-14 gap-2 text-xl font-bold" disabled={busy} onClick={clearAll}>
+            <Trash2 className="size-5" /> {busy ? "Removing…" : "Yes, delete everything"}
+          </Button>
+          <Button variant="outline" size="lg" className="min-h-14 border-2 text-xl font-bold" disabled={busy} onClick={() => setConfirming(false)}>
+            Keep my medicines
+          </Button>
+        </div>
+      ) : (
+        <Button variant="destructive" size="lg" className="mt-4 min-h-14 gap-2 text-xl font-bold" onClick={() => setConfirming(true)}>
+          <Trash2 className="size-5" /> Delete all medicines
+        </Button>
+      )}
+    </section>
+  );
+}
+
 function TodayPage() {
   const { user, loading } = useAuth();
   const qc = useQueryClient();

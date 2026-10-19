@@ -69,6 +69,7 @@ export type Database = {
         Row: {
           active_ingredients: string[]
           brand_name: string | null
+          category: string
           created_at: string
           dispensed_date: string | null
           expiry_date: string | null
@@ -89,6 +90,7 @@ export type Database = {
         Insert: {
           active_ingredients?: string[]
           brand_name?: string | null
+          category?: string
           created_at?: string
           dispensed_date?: string | null
           expiry_date?: string | null
@@ -109,6 +111,7 @@ export type Database = {
         Update: {
           active_ingredients?: string[]
           brand_name?: string | null
+          category?: string
           created_at?: string
           dispensed_date?: string | null
           expiry_date?: string | null

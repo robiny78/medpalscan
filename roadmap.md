@@ -1,4 +1,9 @@
 # Quicker account access
+# Medicine categories
+- [ ] Add saved TCM / Western categories, correction controls and combined Cabinet filters.
+- [ ] Test category persistence and filtering; verify the signed-in flow.
+
+# Quicker account access
 - [x] Enable managed Apple and Google sign-in alongside existing password access.
 - [x] Test successful, redirected and failed sign-in outcomes; six tests passed. Verify Account controls on desktop and phone widths and Google handoff to the managed sign-in path. Real provider login and phone biometric confirmation require device testing.
 

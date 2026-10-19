@@ -1,3 +1,8 @@
+# Emergency calls and Today retention
+- [x] Make selected-country calls reliable, including during location lookup.
+- [x] Clear Today schedules without deleting Cabinet medicines.
+- [x] Test both rules and verify the signed-in flow.
+
 # Scanner repair
 - [x] Reproduce photo identification with available credits.
 - [x] Repair shared photo reader and camera/upload handling.

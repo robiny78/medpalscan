@@ -5,8 +5,9 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MedicineCard } from "@/components/medicine-card";
+import { SlotPicker } from "@/components/slot-picker";
 import { useAuth } from "@/hooks/use-auth";
-import { listMedicines, updatePillCount } from "@/lib/cabinet";
+import { listMedicines, updatePillCount, updateSlots } from "@/lib/cabinet";
 import { expiryStatus } from "@/lib/med-types";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -14,9 +15,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/cabinet")({
   head: () => ({
     meta: [
-      { title: "MedScan — My Cabinet" },
+      { title: "MedPalScan — My Cabinet" },
       { name: "description", content: "See your saved medicines and which ones have expired." },
-      { property: "og:title", content: "MedScan — My Cabinet" },
+      { property: "og:title", content: "MedPalScan — My Cabinet" },
       { property: "og:description", content: "Your saved medicines, with clear expiry status." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -139,6 +140,20 @@ function CabinetPage() {
               }
             />
             <PillCounter id={m.id!} count={m.pill_count ?? null} />
+            {m.id && (
+              <div className="mt-3">
+                <p className="mb-2 text-lg font-bold">Today's schedule</p>
+                <SlotPicker value={m.time_slots ?? []} onChange={async (slots) => {
+                  if (!m.id) return;
+                  try {
+                    await updateSlots(m.id, slots);
+                    qc.invalidateQueries({ queryKey: ["medicines"] });
+                  } catch (e) {
+                    toast.error((e as Error).message);
+                  }
+                }} />
+              </div>
+            )}
           </div>
         ))}
       </div>

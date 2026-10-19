@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Today reminders use user-owned cloud preferences and standards-based, finite ICS exports with local times and generic alert titles; calendar copies do not synchronize — keeps reminders portable without exposing medicine names on lock screens or promising automatic cancellation.
 - Healthcare portal shortcuts are external links to official provider websites, available in both Account states; never collect provider credentials or embed their sign-in pages — preserves independent secure provider authentication.
 - AI calls go through `src/lib/ai.server.ts` (OpenAI GPT via Lovable AI Gateway (Claude is blocked in the user's region), streamed) and are exposed only via server functions in `src/lib/med.functions.ts` — keeps keys and prompts server-side.
 - Cabinet data lives in the `medicines` table scoped by `user_id` with RLS; sign-in is email + password (browser autofill attributes so iOS Keychain/Face ID can fill it), with magic link as fallback.

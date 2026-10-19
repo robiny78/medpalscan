@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { SlotPicker } from "@/components/slot-picker";
 import { DuplicateAlerts } from "@/components/duplicate-alerts";
 import { SpeakButton } from "@/components/speak-button";
+import { TodayReminders } from "@/components/today-reminders";
 import { useAuth } from "@/hooks/use-auth";
 import { clearTodaySchedule, listMedicines, updateSlots } from "@/lib/cabinet";
 import { expiryStatus, medName, SLOTS, type Medicine } from "@/lib/med-types";
@@ -126,6 +127,7 @@ function TodayPage() {
         <p className="mt-2 text-xl">Your medicines grouped by time of day. Always follow your doctor's or pharmacist's directions.</p>
       </section>
       <DuplicateAlerts meds={meds} />
+      {q.data && <TodayReminders key={user.id} medicines={meds} userId={user.id} />}
       {q.isLoading && <p className="text-xl">Loading your medicines…</p>}
 
       {SLOTS.map((s) => {

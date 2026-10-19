@@ -229,7 +229,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex gap-3 rounded-xl border-2 border-foreground/40 bg-muted p-4 text-base">
           <Info className="size-6 shrink-0" />
           <p>
-            <strong>For information only.</strong> MedScan does not give medical advice, diagnosis, or prescriptions. Always
+            <strong>For information only.</strong> MedPalScan does not give medical advice, diagnosis, or prescriptions. Always
             check with your doctor or pharmacist before taking or stopping any medicine.
           </p>
         </div>

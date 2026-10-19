@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      medication_reminder_preferences: {
+        Row: {
+          afternoon: string
+          bedtime: string
+          enabled_slots: string[]
+          evening: string
+          morning: string
+          user_id: string
+        }
+        Insert: {
+          afternoon?: string
+          bedtime?: string
+          enabled_slots?: string[]
+          evening?: string
+          morning?: string
+          user_id?: string
+        }
+        Update: {
+          afternoon?: string
+          bedtime?: string
+          enabled_slots?: string[]
+          evening?: string
+          morning?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       medicines: {
         Row: {
           active_ingredients: string[]

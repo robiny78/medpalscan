@@ -13,6 +13,8 @@ import { ingredientsOf } from "@/lib/med-types";
 import { checkSymptoms } from "@/lib/med.functions";
 import { expiryStatus, medName, type SymptomAnalysis } from "@/lib/med-types";
 import { cn } from "@/lib/utils";
+import { SymptomQuickLookup } from "@/components/symptom-quick-lookup";
+import { QUICK_CONDITIONS, type QuickCondition } from "@/lib/symptom-matcher";
 
 export const Route = createFileRoute("/symptoms")({
   head: () => ({
@@ -42,6 +44,7 @@ function SymptomsPage() {
   const { user } = useAuth();
   const cab = useQuery({ queryKey: ["medicines", user?.id], queryFn: listMedicines, enabled: !!user });
   const [picked, setPicked] = useState<string[]>([]);
+  const [quickCondition, setQuickCondition] = useState<QuickCondition | null>(null);
   const [details, setDetails] = useState("");
   const [listening, setListening] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -49,6 +52,15 @@ function SymptomsPage() {
   const recRef = useRef<SR | null>(null);
 
   const noneKey = (title: string) => `No ${title.toLowerCase()} symptoms`;
+  function selectQuickCondition(condition: QuickCondition | null) {
+    setQuickCondition(condition);
+    if (!condition) return;
+    const symptom = QUICK_CONDITIONS.find((c) => c.id === condition)?.symptom;
+    const group = GROUPS.find((g) => symptom && g.chips.includes(symptom));
+    if (!symptom || !group) return;
+    setPicked((p) => [...p.filter((s) => s !== noneKey(group.title) && s !== symptom), symptom]);
+    setRes(null);
+  }
   const toggle = (c: string, group: { title: string; chips: string[] }) =>
     setPicked((p) => {
       if (p.includes(c)) return p.filter((x) => x !== c);
@@ -116,6 +128,10 @@ function SymptomsPage() {
       </div>
 
       <DuplicateAlerts meds={cab.data ?? []} />
+
+      <SymptomQuickLookup condition={quickCondition} onChange={selectQuickCondition}
+        medicines={cab.data ?? []} signedIn={!!user} loading={cab.isPending}
+        failed={cab.isError} onRetry={() => { void cab.refetch(); }} />
 
       {!user && (
         <p className="rounded-xl bg-muted p-4 text-lg">

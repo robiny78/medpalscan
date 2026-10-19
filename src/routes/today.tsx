@@ -1,14 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SlotPicker } from "@/components/slot-picker";
 import { DuplicateAlerts } from "@/components/duplicate-alerts";
 import { SpeakButton } from "@/components/speak-button";
 import { useAuth } from "@/hooks/use-auth";
-import { listMedicines, updateSlots } from "@/lib/cabinet";
+import { deleteAllMedicines, listMedicines, updateSlots } from "@/lib/cabinet";
 import { expiryStatus, medName, SLOTS, type Medicine } from "@/lib/med-types";
 
 export const Route = createFileRoute("/today")({

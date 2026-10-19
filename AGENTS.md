@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Healthcare portal shortcuts are external links to official provider websites, available in both Account states; never collect provider credentials or embed their sign-in pages — preserves independent secure provider authentication.
 - AI calls go through `src/lib/ai.server.ts` (OpenAI GPT via Lovable AI Gateway (Claude is blocked in the user's region), streamed) and are exposed only via server functions in `src/lib/med.functions.ts` — keeps keys and prompts server-side.
 - Cabinet data lives in the `medicines` table scoped by `user_id` with RLS; sign-in is email + password (browser autofill attributes so iOS Keychain/Face ID can fill it), with magic link as fallback.
 - Expiry status is computed client-side from `expiry_date` (`expiryStatus`) rather than stored — it changes with time.

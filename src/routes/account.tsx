@@ -6,14 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { HealthcarePortals } from "@/components/healthcare-portals";
 
 export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
-      { title: "MedPalScan — Sign in to save" },
-      { name: "description", content: "Sign in to save your medicine cabinet securely in the cloud." },
-      { property: "og:title", content: "MedPalScan — Sign in to save" },
-      { property: "og:description", content: "Keep your medicine cabinet safe in the cloud." },
+      { title: "MedPalScan — Account & healthcare portals" },
+      { name: "description", content: "Manage your MedPalScan account and open official CPF, Health Buddy and HealthHub portals." },
+      { property: "og:title", content: "MedPalScan — Account & healthcare portals" },
+      { property: "og:description", content: "Save your medicine cabinet and access Singapore’s official healthcare portals securely." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -45,6 +46,7 @@ function AccountPage() {
         <Button size="lg" variant="outline" className="min-h-14 gap-2 border-2 text-lg font-bold" onClick={() => supabase.auth.signOut()}>
           <LogOut className="size-6" /> Sign out
         </Button>
+        <HealthcarePortals />
       </div>
     );
 
@@ -185,6 +187,7 @@ function AccountPage() {
           </div>
         </form>
       )}
+      <HealthcarePortals />
     </div>
   );
 }

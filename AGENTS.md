@@ -15,3 +15,4 @@
 - Expiry status is computed client-side from `expiry_date` (`expiryStatus`) rather than stored — it changes with time.
 - Emergency location lookup is user-initiated in the browser and stores only the resolved country and number, never coordinates — preserves consent and minimizes location data.
 - All three photo entry points share `scan-image.ts` preparation and a schema-validated scanner response — preserves readable label detail and prevents malformed analysis from masquerading as unidentified medicine.
+- Instant symptom matching uses a conservative client-side ingredient allowlist, explicit cabinet membership and known valid expiry; it displays saved directions rather than generating doses, and checks duplicates against the entire active cabinet — avoids AI latency and unsupported personalised prescribing.

@@ -4,3 +4,10 @@
 - [x] Verify upload, camera capture, and live scan with two readable test labels; five regression tests passed.
 
 Physical iPhone Safari camera/HEIC verification requires a real device and is not claimed by these browser checks.
+
+# Symptom quick lookup
+- [x] Add instant acute-condition matches from active, unexpired cabinet medicines.
+- [x] Display saved directions, dose-limit uncertainty, and cabinet-wide duplicate warnings.
+- [x] Test matching safeguards and verify the signed-in Symptoms flow.
+
+Eight tests passed. Signed-in cabinet read and condition selection verified; the live cabinet had no eligible headache match. Browser-only fixtures verified populated matches, saved limits, duplicate warnings, and small-screen fit without changing user data. Personal dose limits are not generated or verified.

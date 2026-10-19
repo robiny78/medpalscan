@@ -1,6 +1,6 @@
 # Quicker account access
 - [x] Enable managed Apple and Google sign-in alongside existing password access.
-- [ ] Test successful, redirected and failed sign-in outcomes and verify Account on desktop and phone widths.
+- [x] Test successful, redirected and failed sign-in outcomes; six tests passed. Verify Account controls on desktop and phone widths and Google handoff to the managed sign-in path. Real provider login and phone biometric confirmation require device testing.
 
 # Healthcare portals
 - [x] Add personal institution portals alongside existing Account links, with saved links and removal.

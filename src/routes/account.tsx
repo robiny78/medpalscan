@@ -172,8 +172,8 @@ function AccountPage() {
           </Button>
           <div className="flex flex-col items-start gap-1">
             {mode !== "forgot" && (
-              <Button type="button" variant="link" className="min-h-12 gap-2 px-0 text-lg" onClick={() => setMode("forgot")}>
-                <KeyRound className="size-5" /> Forgot password, or used email links before?
+              <Button type="button" variant="link" className="min-h-12 max-w-full gap-2 whitespace-normal px-0 text-left text-lg" onClick={() => setMode("forgot")}>
+                <KeyRound className="size-5 shrink-0" /> Forgot password, or used email links before?
               </Button>
             )}
             {mode !== "link" && (

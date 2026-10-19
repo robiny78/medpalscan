@@ -12,6 +12,7 @@ export type Medicine = {
   instructions: string | null;
   active_ingredients: string[];
   time_slots: string[];
+  pill_count?: number | null;
   source?: string;
   in_cabinet?: boolean;
   created_at?: string;
@@ -39,6 +40,30 @@ export function expiryStatus(expiry: string | null | undefined): ExpiryStatus {
   // If only month given, valid through end of month.
   const end = m[3] ? new Date(y, mo - 1, +m[3], 23, 59) : new Date(y, mo, 0, 23, 59);
   return end.getTime() < Date.now() ? "expired" : "valid";
+}
+
+export const EXPIRING_SOON_DAYS = 30;
+export const LOW_SUPPLY_PILLS = 10;
+
+/** Whole days until expiry (0 = last day), or null when the expiry date is missing/unreadable. */
+export function daysUntilExpiry(expiry: string | null | undefined): number | null {
+  if (!expiry) return null;
+  const m = expiry.match(/(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const end = m[3] ? new Date(y, mo - 1, +m[3], 23, 59) : new Date(y, mo, 0, 23, 59);
+  const diff = end.getTime() - Date.now();
+  return diff <= 0 ? Math.floor(diff / 86400000) : Math.ceil(diff / 86400000);
+}
+
+export function expiringSoon(expiry: string | null | undefined) {
+  const days = daysUntilExpiry(expiry);
+  return days !== null && days >= 0 && days <= EXPIRING_SOON_DAYS;
+}
+
+export function lowSupply(pillCount: number | null | undefined) {
+  return pillCount != null && pillCount <= LOW_SUPPLY_PILLS;
 }
 
 export function medName(m: Pick<Medicine, "brand_name" | "generic_name">) {

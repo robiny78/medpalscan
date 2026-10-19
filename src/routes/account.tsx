@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { HealthcarePortals } from "@/components/healthcare-portals";
+import { SocialSignIn } from "@/components/social-sign-in";
 
 export const Route = createFileRoute("/account")({
   head: () => ({
@@ -96,10 +97,11 @@ function AccountPage() {
       <div className="flex gap-3 rounded-xl border-2 border-primary/60 bg-primary/10 p-4 text-lg">
         <ScanFace className="size-8 shrink-0" />
         <p>
-          <strong>Sign in with Face ID:</strong> when your phone asks “Save password?”, tap <strong>Save</strong>. Next time, tap the email box and
-          your phone will fill everything in after a quick face check.
+          <strong>Face ID or fingerprint:</strong> your phone controls biometric confirmation for Apple, Google and saved passwords.
         </p>
       </div>
+
+      {needsPassword && !sent && <SocialSignIn onSignedIn={() => { void navigate({ to: "/cabinet" }); }} />}
 
       {needsPassword && (
         <div className="grid grid-cols-2 gap-2" role="tablist">
@@ -170,8 +172,8 @@ function AccountPage() {
           </Button>
           <div className="flex flex-col items-start gap-1">
             {mode !== "forgot" && (
-              <Button type="button" variant="link" className="min-h-12 gap-2 px-0 text-lg" onClick={() => setMode("forgot")}>
-                <KeyRound className="size-5" /> Forgot password, or used email links before?
+              <Button type="button" variant="link" className="min-h-12 max-w-full gap-2 whitespace-normal px-0 text-left text-lg" onClick={() => setMode("forgot")}>
+                <KeyRound className="size-5 shrink-0" /> Forgot password, or used email links before?
               </Button>
             )}
             {mode !== "link" && (

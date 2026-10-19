@@ -14,7 +14,7 @@
 - Healthcare portal shortcuts are external links to official provider websites, available in both Account states; never collect provider credentials or embed their sign-in pages — preserves independent secure provider authentication.
 - Personal healthcare portals are user-owned cloud records displayed alongside fixed shortcuts; validate secure external URLs and scope reads and changes by user — keeps saved links private and portable across devices.
 - AI calls go through `src/lib/ai.server.ts` (OpenAI GPT via Lovable AI Gateway (Claude is blocked in the user's region), streamed) and are exposed only via server functions in `src/lib/med.functions.ts` — keeps keys and prompts server-side.
-- Cabinet data lives in the `medicines` table scoped by `user_id` with RLS; sign-in is email + password (browser autofill attributes so iOS Keychain/Face ID can fill it), with magic link as fallback.
+- Cabinet data lives in the `medicines` table scoped by `user_id` with RLS; sign-in supports email/password with native autofill, managed Apple/Google OAuth and magic-link fallback. OAuth uses a public same-origin return URL and validates the returned user before navigation — preserves phone-controlled authentication and private account boundaries.
 - Expiry status is computed client-side from `expiry_date` (`expiryStatus`) rather than stored — it changes with time.
 - Emergency location lookup is user-initiated in the browser and stores only the resolved country and number, never coordinates — preserves consent and minimizes location data.
 - Emergency phone handoff uses a synchronous native tel navigation on explicit taps, with a top-targeted anchor fallback in embedded views — preserves Safari user activation and leaves call confirmation to the phone.

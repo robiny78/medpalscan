@@ -20,7 +20,7 @@ export const Route = createFileRoute("/symptoms")({
   head: () => ({
     meta: [
       { title: "MedPalScan — Symptom checker" },
-      ...
+      { name: "description", content: "A preliminary, informational symptom check against the medicines in your cabinet." },
       { property: "og:title", content: "MedPalScan — Symptom checker" },
       { property: "og:description", content: "Preliminary, informational symptom check against your medicine cabinet." },
       { property: "og:type", content: "website" },

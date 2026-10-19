@@ -11,7 +11,7 @@ export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
       { title: "MedPalScan — Sign in to save" },
-      ...
+      { name: "description", content: "Sign in to save your medicine cabinet securely in the cloud." },
       { property: "og:title", content: "MedPalScan — Sign in to save" },
       { property: "og:description", content: "Keep your medicine cabinet safe in the cloud." },
       { property: "og:type", content: "website" },

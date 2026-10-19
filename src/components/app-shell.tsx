@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Phone, ScanLine, Archive, HeartPulse, UserRound, Info, Type, MapPin, LoaderCircle, CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { openEmergencyDialler } from "@/lib/emergency-call";
 
 const SCALES = [
   { key: "normal", label: "A", size: "18px", name: "Normal" },
@@ -196,7 +197,18 @@ export function EmergencyBanner() {
             {locating ? "Locating…" : "Use my location"}
           </Button>
           <Button asChild className="min-h-12 bg-emergency-foreground px-4 text-lg font-bold text-emergency hover:bg-emergency-foreground/90">
-            <a href={`tel:${region.number}`} aria-label={`Call emergency services on ${region.number}`}>
+            <a
+              href={`tel:${region.number}`}
+              target="_top"
+              aria-label={`Call emergency services on ${region.number}`}
+              onClick={(event) => {
+                // Embedded browsers need a native top-level handoff. In Safari,
+                // explicitly open the phone URL in this same tap, without awaiting anything.
+                if (window.self !== window.top) return;
+                event.preventDefault();
+                openEmergencyDialler(region.number);
+              }}
+            >
               <Phone aria-hidden /> Call Emergency · {region.number}
             </a>
           </Button>

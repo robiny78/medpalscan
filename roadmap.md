@@ -1,4 +1,5 @@
 # Emergency calls and Today retention
+- [x] Verify explicit phone-dialler handoff on an emergency tap for the selected country (browser requested tel:995 and tel:000; seven tests passed; physical iPhone call confirmation remains device-only).
 - [x] Make selected-country calls reliable, including during location lookup.
 - [x] Clear Today schedules without deleting Cabinet medicines.
 - [x] Test both rules and verify the signed-in flow.

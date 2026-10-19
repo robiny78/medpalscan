@@ -14,6 +14,7 @@
 - Cabinet data lives in the `medicines` table scoped by `user_id` with RLS; sign-in is email + password (browser autofill attributes so iOS Keychain/Face ID can fill it), with magic link as fallback.
 - Expiry status is computed client-side from `expiry_date` (`expiryStatus`) rather than stored — it changes with time.
 - Emergency location lookup is user-initiated in the browser and stores only the resolved country and number, never coordinates — preserves consent and minimizes location data.
+- Emergency phone handoff uses a synchronous native tel navigation on explicit taps, with a top-targeted anchor fallback in embedded views — preserves Safari user activation and leaves call confirmation to the phone.
 - Today membership derives from nonempty `time_slots`; clearing Today updates slots only, and Cabinet provides slot editing — preserves medicine records and allows rescheduling.
 - All three photo entry points share `scan-image.ts` preparation and a schema-validated scanner response — preserves readable label detail and prevents malformed analysis from masquerading as unidentified medicine.
 - Instant symptom matching uses a conservative client-side ingredient allowlist, explicit cabinet membership and known valid expiry; it displays saved directions rather than generating doses, and checks duplicates against the entire active cabinet — avoids AI latency and unsupported personalised prescribing.

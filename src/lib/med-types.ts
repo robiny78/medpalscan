@@ -53,7 +53,8 @@ export function daysUntilExpiry(expiry: string | null | undefined): number | nul
   const y = Number(m[1]);
   const mo = Number(m[2]);
   const end = m[3] ? new Date(y, mo - 1, +m[3], 23, 59) : new Date(y, mo, 0, 23, 59);
-  return Math.ceil((end.getTime() - Date.now()) / 86400000);
+  const diff = end.getTime() - Date.now();
+  return diff <= 0 ? Math.floor(diff / 86400000) : Math.ceil(diff / 86400000);
 }
 
 export function expiringSoon(expiry: string | null | undefined) {

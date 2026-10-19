@@ -10,7 +10,7 @@ export function MedicineCategoryPicker({ value, onChange, disabled, label = "Med
   return (
     <div className="space-y-2">
       <p className="text-lg font-bold">Category</p>
-      <Select value={value} disabled={disabled} onValueChange={(v) => {
+      <Select value={value} disabled={disabled ?? false} onValueChange={(v) => {
         const category = MEDICINE_CATEGORIES.find((c) => c.id === v);
         if (category) onChange(category.id);
       }}>

@@ -1,4 +1,3 @@
-# Quicker account access
 # Medicine categories
 - [ ] Add saved TCM / Western categories, correction controls and combined Cabinet filters.
 - [ ] Test category persistence and filtering; verify the signed-in flow.

@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarCheck, CalendarX, Hourglass, Pill, PillBottle, S
 import { daysUntilExpiry, expiryStatus, expiringSoon, lowSupply, medName, medSpeech, type Medicine } from "@/lib/med-types";
 import { SpeakButton } from "./speak-button";
 import type { ReactNode } from "react";
+import { MEDICINE_CATEGORIES, medicineCategory } from "@/lib/medicine-categories";
 
 export function ExpiryBadge({ expiry }: { expiry: string | null }) {
   const s = expiryStatus(expiry);
@@ -42,6 +43,7 @@ export function MedicineCard({ med, actions }: { med: Medicine; actions?: ReactN
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-2xl font-bold leading-tight">{medName(med)}</h3>
+          <p className="mt-1 text-base font-bold text-muted-foreground">{MEDICINE_CATEGORIES.find((c) => c.id === medicineCategory(med))?.label}</p>
           {med.generic_name && med.brand_name && <p className="text-lg text-muted-foreground">{med.generic_name}</p>}
           {med.strength && <p className="mt-1 text-xl font-bold text-primary">{med.strength}</p>}
         </div>

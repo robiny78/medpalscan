@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Medicine categories are explicit user-owned selections persisted on each medicine, defaulting to uncategorized; category and expiry filters compose without changing safety checks — avoids guessing a medical tradition or concealing cross-category risks.
 - Today reminders use user-owned cloud preferences and standards-based, finite ICS exports with local times and generic alert titles; calendar copies do not synchronize — keeps reminders portable without exposing medicine names on lock screens or promising automatic cancellation.
 - Healthcare portal shortcuts are external links to official provider websites, available in both Account states; never collect provider credentials or embed their sign-in pages — preserves independent secure provider authentication.
 - Personal healthcare portals are user-owned cloud records displayed alongside fixed shortcuts; validate secure external URLs and scope reads and changes by user — keeps saved links private and portable across devices.

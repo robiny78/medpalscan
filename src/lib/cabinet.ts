@@ -1,9 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Medicine } from "./med-types";
+import { medicineCategory, type MedicineCategory } from "./medicine-categories";
 
 export async function saveMedicine(m: Medicine, source: string) {
   const { error } = await supabase.from("medicines").insert({
     brand_name: m.brand_name,
+    category: medicineCategory(m),
     generic_name: m.generic_name,
     strength: m.strength,
     treats: m.treats,
@@ -30,6 +32,11 @@ export async function listMedicines(): Promise<Medicine[]> {
 
 export async function updateSlots(id: string, time_slots: string[]) {
   const { error } = await supabase.from("medicines").update({ time_slots }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+export async function updateMedicineCategory(id: string, category: MedicineCategory) {
+  const { error } = await supabase.from("medicines").update({ category }).eq("id", id);
   if (error) throw new Error(error.message);
 }
 

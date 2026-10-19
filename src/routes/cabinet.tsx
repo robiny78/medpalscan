@@ -7,10 +7,13 @@ import { Button } from "@/components/ui/button";
 import { MedicineCard } from "@/components/medicine-card";
 import { SlotPicker } from "@/components/slot-picker";
 import { useAuth } from "@/hooks/use-auth";
-import { listMedicines, updatePillCount, updateSlots } from "@/lib/cabinet";
+import { listMedicines, updateMedicineCategory, updatePillCount, updateSlots } from "@/lib/cabinet";
 import { expiryStatus } from "@/lib/med-types";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { MedicineCategoryPicker } from "@/components/medicine-category-picker";
+import { filterMedicines, MEDICINE_CATEGORIES, medicineCategory, type CategoryFilter } from "@/lib/medicine-categories";
+import { medName } from "@/lib/med-types";
 
 export const Route = createFileRoute("/cabinet")({
   head: () => ({
@@ -64,6 +67,8 @@ function PillCounter({ id, count }: { id: string; count: number | null }) {
 function CabinetPage() {
   const { user, loading } = useAuth();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
+  const [categorySaving, setCategorySaving] = useState<string | null>(null);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["medicines", user?.id], queryFn: listMedicines, enabled: !!user });
 
@@ -79,19 +84,32 @@ function CabinetPage() {
       </div>
     );
 
-  const items = (q.data ?? []).filter((m) => filter === "all" || expiryStatus(m.expiry_date) === filter);
+  const items = filterMedicines(q.data ?? [], categoryFilter, filter);
+  const categoryItems = filterMedicines(q.data ?? [], categoryFilter, "all");
   const counts = {
-    all: q.data?.length ?? 0,
-    valid: q.data?.filter((m) => expiryStatus(m.expiry_date) === "valid").length ?? 0,
-    expired: q.data?.filter((m) => expiryStatus(m.expiry_date) === "expired").length ?? 0,
+    all: categoryItems.length,
+    valid: categoryItems.filter((m) => expiryStatus(m.expiry_date) === "valid").length,
+    expired: categoryItems.filter((m) => expiryStatus(m.expiry_date) === "expired").length,
   };
 
   return (
     <div className="space-y-5">
       <h1 className="font-display text-4xl font-bold">My Cabinet</h1>
+      <div className="space-y-2">
+        <h2 className="text-lg font-bold">Medicine category</h2>
+        <div role="group" aria-label="Filter by medicine category" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[{ id: "all" as const, label: "All types" }, ...MEDICINE_CATEGORIES].map((c) => (
+            <Button key={c.id} variant={categoryFilter === c.id ? "default" : "outline"}
+              aria-pressed={categoryFilter === c.id} onClick={() => setCategoryFilter(c.id)}
+              className="min-h-14 whitespace-normal border-2 px-2 text-base font-bold">
+              {c.label} ({filterMedicines(q.data ?? [], c.id, filter).length})
+            </Button>
+          ))}
+        </div>
+      </div>
       <div role="tablist" className="grid grid-cols-3 gap-2">
         {FILTERS.map((f) => (
-          <button
+          <Button
             key={f}
             role="tab"
             aria-selected={filter === f}
@@ -102,14 +120,14 @@ function CabinetPage() {
             )}
           >
             {f} ({counts[f]})
-          </button>
+          </Button>
         ))}
       </div>
       {q.isLoading && <p className="text-xl">Loading your medicines…</p>}
       {q.error && <p className="text-xl text-destructive">{(q.error as Error).message}</p>}
       {q.data && items.length === 0 && (
         <p className="rounded-xl bg-muted p-5 text-xl">
-          Nothing here yet.{" "}
+          {q.data.length ? "No medicines match these filters." : "Nothing here yet."}{" "}
           <Link to="/" className="font-bold text-primary underline">
             Scan a medicine
           </Link>
@@ -119,7 +137,7 @@ function CabinetPage() {
         {items.map((m) => (
           <div key={m.id}>
             <p className="mb-1 text-base text-muted-foreground">
-              {m.source === "manual" ? "Typed in" : "Scanned"} on {new Date(m.created_at!).toLocaleDateString()}
+              {m.source === "manual" ? "Typed in" : "Scanned"}{m.created_at ? ` on ${new Date(m.created_at).toLocaleDateString()}` : ""}
             </p>
             <MedicineCard
               med={m}
@@ -129,8 +147,9 @@ function CabinetPage() {
                   variant="outline"
                   className="min-h-12 gap-2 border-2 text-base font-bold"
                   onClick={async () => {
+                    if (!m.id) return;
                     if (!confirm("Remove this medicine from your cabinet?")) return;
-                    const { error } = await supabase.from("medicines").delete().eq("id", m.id!);
+                    const { error } = await supabase.from("medicines").delete().eq("id", m.id);
                     if (error) toast.error(error.message);
                     else qc.invalidateQueries({ queryKey: ["medicines"] });
                   }}
@@ -139,9 +158,23 @@ function CabinetPage() {
                 </Button>
               }
             />
-            <PillCounter id={m.id!} count={m.pill_count ?? null} />
+            {m.id && <PillCounter id={m.id} count={m.pill_count ?? null} />}
             {m.id && (
               <div className="mt-3">
+                <MedicineCategoryPicker value={medicineCategory(m)} disabled={categorySaving !== null}
+                  label={`Category for ${medName(m)}`} onChange={async (category) => {
+                    if (!m.id) return;
+                    setCategorySaving(m.id);
+                    try {
+                      await updateMedicineCategory(m.id, category);
+                      await qc.invalidateQueries({ queryKey: ["medicines"] });
+                      toast.success("Medicine category saved");
+                    } catch (e) {
+                      toast.error((e as Error).message);
+                    } finally {
+                      setCategorySaving(null);
+                    }
+                  }} />
                 <p className="mb-2 text-lg font-bold">Today's schedule</p>
                 <SlotPicker value={m.time_slots ?? []} onChange={async (slots) => {
                   if (!m.id) return;

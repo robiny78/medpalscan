@@ -1,3 +1,7 @@
+# Nearby care
+- [ ] Add a Nearby tab listing clinics, hospitals, polyclinics and TCM clinics with opening hours and distance.
+- [ ] Verify signed-in search, distance sorting and phone fit.
+
 # Medicine categories
 - [x] Recognize TCM / Western during live capture and photo uploads, retain corrections and save categories to Cabinet.
 - [x] Verify real AI recognition, category persistence and scan safeguards: mixed sample labels recognized through upload and simulated live camera; both categories saved and read back through signed-in Cabinet; 20 regression tests passed. Physical phone-camera testing remains device-only.

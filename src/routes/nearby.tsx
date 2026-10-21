@@ -72,7 +72,7 @@ function NearbyPage() {
                   aria-pressed={active}
                   onClick={() => setKind(k.id)}
                   className={cn(
-                    "min-h-16 justify-start gap-3 whitespace-normal border-2 px-3 text-left text-lg font-bold",
+                    "min-h-16 justify-start gap-3 whitespace-normal border-2 px-3 text-left text-lg font-bold [&_svg]:size-7",
                     active ? "hover:bg-primary hover:text-primary-foreground" : "text-foreground",
                   )}
                 >
@@ -157,7 +157,7 @@ function LocationPicker({ origin, onOrigin }: { origin: Origin | null; onOrigin:
       </Button>
       <form onSubmit={searchArea} className="space-y-2">
         <label htmlFor="area" className="text-lg font-bold">Or type your postal code or area</label>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             id="area"
             value={area}
@@ -165,7 +165,7 @@ function LocationPicker({ origin, onOrigin }: { origin: Origin | null; onOrigin:
             autoComplete="postal-code"
             onChange={(e) => setArea(e.target.value)}
             placeholder="e.g. 310019 or Toa Payoh"
-            className="h-14 min-w-0 flex-1 border-2 text-xl md:text-xl"
+            className="h-14 w-full min-w-0 flex-1 border-2 text-xl md:text-xl"
           />
           <Button type="submit" size="lg" variant="outline" disabled={searching} className="min-h-14 gap-2 border-2 text-lg font-bold">
             {searching ? <LoaderCircle className="size-5 animate-spin" aria-hidden /> : <Search className="size-5" aria-hidden />} Search
@@ -242,16 +242,14 @@ function PlaceCard({ place }: { place: NearbyPlace }) {
 
   return (
     <li className="space-y-3 rounded-2xl border-2 border-foreground/80 bg-card p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 flex-1 break-words text-2xl font-bold">{place.name}</h3>
-        <span className="rounded-lg bg-primary px-3 py-1 text-lg font-bold text-primary-foreground">{formatDistance(place.distanceMeters)} away</span>
-      </div>
+      <h3 className="break-words text-2xl font-bold">{place.name}</h3>
       <div className="flex flex-wrap items-center gap-2 text-lg">
+        <span className="rounded-lg border-2 border-primary bg-primary px-3 py-1 font-bold text-primary-foreground">{formatDistance(place.distanceMeters)} away</span>
         <span className={cn("rounded-lg border-2 px-3 py-1 font-bold", status.cls)}>{status.text}</span>
-        <span className="flex items-center gap-1">
-          <Clock className="size-5 shrink-0" aria-hidden /> {today ? `Today — ${today.replace(/^[^:]+:\s*/, "")}` : "Opening hours not listed"}
-        </span>
       </div>
+      <p className="flex items-start gap-2 text-lg font-semibold">
+        <Clock className="mt-1 size-5 shrink-0" aria-hidden /> {today ? `Today: ${today.replace(/^[^:]+:\s*/, "")}` : "Opening hours not listed — call before visiting"}
+      </p>
       {place.address && <p className="break-words text-lg">{place.address}</p>}
       {place.hours.length === 7 && (
         <details className="rounded-lg border-2 border-foreground/40 p-3 text-lg">

@@ -113,7 +113,7 @@ function CabinetPage() {
               aria-pressed={categoryFilter === c.id} onClick={() => setCategoryFilter(c.id)}
               className={cn("min-h-14 whitespace-normal border-2 px-2 text-base font-bold",
                 categoryFilter === c.id ? "hover:bg-primary hover:text-primary-foreground" : "text-foreground")}>
-              {c.label} ({filterMedicines(q.data ?? [], c.id, filter).length})
+              {c.label} ({filterMedicines(searched, c.id, filter).length})
             </Button>
           ))}
         </div>

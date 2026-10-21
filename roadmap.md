@@ -37,3 +37,6 @@ Physical iPhone Safari camera/HEIC verification requires a real device and is no
 - [x] Test matching safeguards and verify the signed-in Symptoms flow.
 
 Eight tests passed. Signed-in cabinet read and condition selection verified; the live cabinet had no eligible headache match. Browser-only fixtures verified populated matches, saved limits, duplicate warnings, and small-screen fit without changing user data. Personal dose limits are not generated or verified.
+# Dose check-off
+- [x] Add large Taken / Skip actions with recorded time and Undo for each scheduled Today medicine.
+- [ ] Verify signed-in Taken / Skip / Undo flow and phone fit.

@@ -1,6 +1,6 @@
 # Nearby care
-- [ ] Add a Nearby tab listing clinics, hospitals, polyclinics and TCM clinics with opening hours and distance.
-- [ ] Verify signed-in search, distance sorting and phone fit.
+- [x] Add a Nearby tab listing clinics, hospitals, polyclinics and TCM clinics with opening hours and distance.
+- [x] Verify signed-in search, distance sorting and phone fit: all four types returned real nearest-first results near Toa Payoh; postal search for Jurong East worked; 8 tests passed; no phone overflow.
 
 # Medicine categories
 - [x] Recognize TCM / Western during live capture and photo uploads, retain corrections and save categories to Cabinet.

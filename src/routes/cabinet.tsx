@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MedicineCard } from "@/components/medicine-card";
@@ -67,6 +67,7 @@ function PillCounter({ id, count }: { id: string; count: number | null }) {
 function CabinetPage() {
   const { user, loading } = useAuth();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [categorySaving, setCategorySaving] = useState<string | null>(null);
   const qc = useQueryClient();
@@ -84,8 +85,11 @@ function CabinetPage() {
       </div>
     );
 
-  const items = filterMedicines(q.data ?? [], categoryFilter, filter);
-  const categoryItems = filterMedicines(q.data ?? [], categoryFilter, "all");
+  const term = search.trim().toLowerCase();
+  const searched = (q.data ?? []).filter((m) => !term || [m.brand_name, m.generic_name, m.treats, ...(m.active_ingredients ?? [])]
+    .some((v) => v?.toLowerCase().includes(term)));
+  const items = filterMedicines(searched, categoryFilter, filter);
+  const categoryItems = filterMedicines(searched, categoryFilter, "all");
   const counts = {
     all: categoryItems.length,
     valid: categoryItems.filter((m) => expiryStatus(m.expiry_date) === "valid").length,
@@ -95,6 +99,12 @@ function CabinetPage() {
   return (
     <div className="space-y-5">
       <h1 className="font-display text-4xl font-bold">My Cabinet</h1>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-muted-foreground" />
+        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by name, ingredient or use" aria-label="Search my medicines"
+          className="min-h-14 w-full rounded-xl border-2 border-foreground/80 bg-card pl-12 pr-4 text-lg text-card-foreground" />
+      </div>
       <div className="space-y-2">
         <h2 className="text-lg font-bold">Medicine category</h2>
         <div role="group" aria-label="Filter by medicine category" className="grid grid-cols-2 gap-2 sm:grid-cols-4">

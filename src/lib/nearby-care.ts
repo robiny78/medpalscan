@@ -1,10 +1,10 @@
 // Client-safe helpers for the Nearby care tab. No secrets here.
 
 export const CARE_KINDS = [
-  { id: "clinic", label: "Medical clinics", query: "medical clinic GP", includedType: "medical_clinic" },
-  { id: "hospital", label: "Hospitals", query: "hospital", includedType: "hospital" },
-  { id: "polyclinic", label: "Polyclinics", query: "polyclinic", includedType: null },
-  { id: "tcm", label: "TCM clinics", query: "TCM clinic traditional Chinese medicine", includedType: null },
+  { id: "clinic", label: "Medical clinics", phrase: "medical clinics", query: "medical clinic GP", includedType: "medical_clinic" },
+  { id: "hospital", label: "Hospitals", phrase: "hospitals", query: "hospital", includedType: "hospital" },
+  { id: "polyclinic", label: "Polyclinics", phrase: "polyclinics", query: "polyclinic", includedType: null },
+  { id: "tcm", label: "TCM clinics", phrase: "TCM clinics", query: "TCM clinic traditional Chinese medicine", includedType: null },
 ] as const;
 
 export type CareKind = (typeof CARE_KINDS)[number]["id"];

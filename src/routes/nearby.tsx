@@ -184,7 +184,7 @@ function LocationPicker({ origin, onOrigin }: { origin: Origin | null; onOrigin:
 
 function Results({ origin, kind }: { origin: Origin; kind: CareKind }) {
   const find = useServerFn(findNearbyCare);
-  const label = CARE_KINDS.find((k) => k.id === kind)!.label;
+  const { label, phrase } = CARE_KINDS.find((k) => k.id === kind)!;
   const q = useQuery({
     // Round to ~100 m so small GPS jitter reuses the same results.
     queryKey: ["nearby-care", kind, origin.point.latitude.toFixed(3), origin.point.longitude.toFixed(3)],
@@ -196,7 +196,7 @@ function Results({ origin, kind }: { origin: Origin; kind: CareKind }) {
   if (q.isPending)
     return (
       <p className="flex items-center gap-2 text-xl" role="status">
-        <LoaderCircle className="size-6 animate-spin" aria-hidden /> Looking for {label.toLowerCase()}…
+        <LoaderCircle className="size-6 animate-spin" aria-hidden /> Looking for {phrase}…
       </p>
     );
   const error = q.data?.error ?? (q.isError ? "The nearby search did not work. Please try again." : null);
@@ -209,12 +209,12 @@ function Results({ origin, kind }: { origin: Origin; kind: CareKind }) {
     );
   const places = q.data?.places ?? [];
   if (!places.length)
-    return <p className="rounded-xl border-2 border-foreground/50 p-5 text-lg">No {label.toLowerCase()} found within 10 km. Try another type, or check the postal code.</p>;
+    return <p className="rounded-xl border-2 border-foreground/50 p-5 text-lg">No {phrase} found within 10 km. Try another type, or check the postal code.</p>;
 
   return (
     <section aria-label={`Nearby ${label}`} className="space-y-3">
       <h2 className="text-2xl font-bold">
-        {places.length} {label.toLowerCase()} nearby, nearest first
+        {places.length} {phrase} nearby, nearest first
       </h2>
       <p className="text-base">Distance is a straight line, not the walking or driving route. Opening hours come from Google Maps — call ahead to confirm, especially on public holidays.</p>
       <ul className="space-y-4">

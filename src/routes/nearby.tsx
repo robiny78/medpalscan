@@ -153,7 +153,7 @@ function LocationPicker({ origin, onOrigin }: { origin: Origin | null; onOrigin:
       <h2 id="where" className="text-2xl font-bold">Where are you?</h2>
       <Button type="button" size="lg" onClick={locate} disabled={locating} className="min-h-14 w-full gap-2 text-xl font-bold">
         {locating ? <LoaderCircle className="size-6 animate-spin" aria-hidden /> : <LocateFixed className="size-6" aria-hidden />}
-        {locating ? "Finding you…" : "Use my location"}
+        {locating ? "Finding you…" : "Use my current location"}
       </Button>
       <form onSubmit={searchArea} className="space-y-2">
         <label htmlFor="area" className="text-lg font-bold">Or type your postal code or area</label>

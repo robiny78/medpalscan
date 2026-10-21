@@ -14,6 +14,44 @@ export type Database = {
   }
   public: {
     Tables: {
+      dose_logs: {
+        Row: {
+          dose_date: string
+          id: string
+          medicine_id: string
+          recorded_at: string
+          slot: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          dose_date: string
+          id?: string
+          medicine_id: string
+          recorded_at?: string
+          slot: string
+          status: string
+          user_id?: string
+        }
+        Update: {
+          dose_date?: string
+          id?: string
+          medicine_id?: string
+          recorded_at?: string
+          slot?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dose_logs_medicine_id_fkey"
+            columns: ["medicine_id"]
+            isOneToOne: false
+            referencedRelation: "medicines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       healthcare_portals: {
         Row: {
           created_at: string

@@ -8,8 +8,10 @@ import { SlotPicker } from "@/components/slot-picker";
 import { DuplicateAlerts } from "@/components/duplicate-alerts";
 import { SpeakButton } from "@/components/speak-button";
 import { TodayReminders } from "@/components/today-reminders";
+import { DoseCheckOff } from "@/components/dose-check-off";
 import { useAuth } from "@/hooks/use-auth";
 import { clearTodaySchedule, listMedicines, updateSlots } from "@/lib/cabinet";
+import { doseKey, indexDoses, listDoseLogs, localDateKey, type DoseLog } from "@/lib/dose-log";
 import { expiryStatus, medName, SLOTS, type Medicine } from "@/lib/med-types";
 
 export const Route = createFileRoute("/today")({
@@ -26,7 +28,14 @@ export const Route = createFileRoute("/today")({
   component: TodayPage,
 });
 
-function MedRow({ m, onChange }: { m: Medicine; onChange: (slots: string[]) => void }) {
+function MedRow({ m, slot, date, log, onChange, onDoseChanged }: {
+  m: Medicine;
+  slot: (typeof SLOTS)[number];
+  date: string;
+  log: DoseLog | undefined;
+  onChange: (slots: string[]) => void;
+  onDoseChanged: () => Promise<unknown>;
+}) {
   const [edit, setEdit] = useState(false);
   return (
     <li className="rounded-xl border-2 border-foreground/60 bg-background p-4">
@@ -40,6 +49,9 @@ function MedRow({ m, onChange }: { m: Medicine; onChange: (slots: string[]) => v
           <Pencil className="size-5" /> Times
         </Button>
       </div>
+      {m.id && (
+        <DoseCheckOff medicineId={m.id} medicineName={medName(m)} slot={slot.id} slotLabel={slot.label} date={date} log={log} onChanged={onDoseChanged} />
+      )}
       {edit && (
         <div className="mt-3">
           <SlotPicker value={m.time_slots} onChange={onChange} />
@@ -95,6 +107,10 @@ function TodayPage() {
   const { user, loading } = useAuth();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["medicines", user?.id], queryFn: listMedicines, enabled: !!user });
+  const today = localDateKey();
+  const doses = useQuery({ queryKey: ["dose-logs", user?.id, today], queryFn: () => listDoseLogs(today), enabled: !!user });
+  const doseIndex = indexDoses(doses.data ?? []);
+  const refreshDoses = () => doses.refetch();
 
   if (loading) return <p className="text-xl">Loading…</p>;
   if (!user)
@@ -130,8 +146,16 @@ function TodayPage() {
       {q.data && <TodayReminders key={user.id} medicines={meds} userId={user.id} />}
       {q.isLoading && <p className="text-xl">Loading your medicines…</p>}
 
+      {doses.isError && (
+        <div role="alert" className="rounded-xl border-2 border-destructive p-4 text-lg">
+          Could not load today's Taken / Skip records.{" "}
+          <Button variant="outline" className="ml-2 min-h-12 border-2 font-bold" onClick={refreshDoses}>Try again</Button>
+        </div>
+      )}
+
       {SLOTS.map((s) => {
         const list = meds.filter((m) => m.time_slots?.includes(s.id));
+        const recorded = list.filter((m) => m.id && doseIndex.has(doseKey(m.id, s.id))).length;
         return (
           <section key={s.id} className="rounded-2xl border-2 border-foreground/80 bg-card p-5 shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -140,9 +164,22 @@ function TodayPage() {
               </h2>
               {list.length > 0 && <SpeakButton text={`${s.label}: ${list.map((m) => `${medName(m)}${m.strength ? `, ${m.strength}` : ""}`).join(". ")}.`} />}
             </div>
+            {list.length > 0 && (
+              <p className="mt-1 text-lg font-bold">{recorded} of {list.length} recorded today</p>
+            )}
             {list.length ? (
               <ul className="mt-4 space-y-3">
-                {list.map((m) => <MedRow key={m.id} m={m} onChange={(v) => change(m, v)} />)}
+                {list.map((m) => (
+                  <MedRow
+                    key={m.id}
+                    m={m}
+                    slot={s}
+                    date={today}
+                    log={m.id ? doseIndex.get(doseKey(m.id, s.id)) : undefined}
+                    onChange={(v) => change(m, v)}
+                    onDoseChanged={refreshDoses}
+                  />
+                ))}
               </ul>
             ) : (
               <p className="mt-3 text-lg text-muted-foreground">Nothing at this time.</p>

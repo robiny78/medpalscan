@@ -45,7 +45,7 @@ export type RawPlace = {
 const HEALTH_TYPES = new Set([
   "health", "doctor", "hospital", "general_hospital", "medical_clinic", "medical_center",
 ]);
-const TCM_NAME = /\btcm\b|chinese medicine|traditional chinese|acupunct|medical hall|中医|中醫|针灸|堂/i;
+const TCM_NAME = /\btcm\b|chinese medicine|traditional chinese|acupunct|medical hall|中医|中醫|针灸/i;
 const NOT_GP_CLINIC = /\btcm\b|chinese medicine|中医|中醫|dental|dentist|vet(erinary)?\b|animal|aesthetic|beauty/i;
 
 /** Straight-line distance in metres (haversine). */

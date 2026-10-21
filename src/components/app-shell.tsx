@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Phone, ScanLine, Archive, HeartPulse, UserRound, Info, Type, MapPin, LoaderCircle, CalendarClock } from "lucide-react";
+import { Phone, ScanLine, Archive, HeartPulse, UserRound, Info, Type, MapPin, LoaderCircle, CalendarClock, MapPinned } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { openEmergencyDialler } from "@/lib/emergency-call";
@@ -50,6 +50,7 @@ const NAV = [
   { to: "/today", label: "Today", icon: CalendarClock },
   { to: "/cabinet", label: "Cabinet", icon: Archive },
   { to: "/symptoms", label: "Symptoms", icon: HeartPulse },
+  { to: "/nearby", label: "Nearby", icon: MapPinned },
   { to: "/account", label: "Account", icon: UserRound },
 ] as const;
 
@@ -248,13 +249,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       </footer>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-foreground/80 bg-card">
-        <ul className="mx-auto grid max-w-3xl grid-cols-5">
+        <ul className="mx-auto grid max-w-3xl grid-cols-6">
           {NAV.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <Link
                 to={to}
                 activeOptions={{ exact: true }}
-                className="flex min-h-[4.5rem] flex-col items-center justify-center gap-1 text-sm font-bold"
+                className="flex min-h-[4.5rem] flex-col items-center justify-center gap-1 break-words px-0.5 text-center text-[0.8rem] font-bold leading-tight sm:text-sm"
                 activeProps={{ className: "bg-primary text-primary-foreground" }}
               >
                 <Icon className="size-7" />

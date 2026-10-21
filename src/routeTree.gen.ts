@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as CabinetRouteImport } from './routes/cabinet'
+import { Route as NearbyRouteImport } from './routes/nearby'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SymptomsRouteImport } from './routes/symptoms'
 import { Route as TodayRouteImport } from './routes/today'
@@ -29,6 +30,11 @@ const AccountRoute = AccountRouteImport.update({
 const CabinetRoute = CabinetRouteImport.update({
   id: '/cabinet',
   path: '/cabinet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NearbyRoute = NearbyRouteImport.update({
+  id: '/nearby',
+  path: '/nearby',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/cabinet': typeof CabinetRoute
+  '/nearby': typeof NearbyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/symptoms': typeof SymptomsRoute
   '/today': typeof TodayRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/cabinet': typeof CabinetRoute
+  '/nearby': typeof NearbyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/symptoms': typeof SymptomsRoute
   '/today': typeof TodayRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/cabinet': typeof CabinetRoute
+  '/nearby': typeof NearbyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/symptoms': typeof SymptomsRoute
   '/today': typeof TodayRoute
@@ -75,14 +84,28 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/account' | '/cabinet' | '/reset-password' | '/symptoms' | '/today'
+    | '/'
+    | '/account'
+    | '/cabinet'
+    | '/nearby'
+    | '/reset-password'
+    | '/symptoms'
+    | '/today'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/account' | '/cabinet' | '/reset-password' | '/symptoms' | '/today'
+  to:
+    | '/'
+    | '/account'
+    | '/cabinet'
+    | '/nearby'
+    | '/reset-password'
+    | '/symptoms'
+    | '/today'
   id:
     | '__root__'
     | '/'
     | '/account'
     | '/cabinet'
+    | '/nearby'
     | '/reset-password'
     | '/symptoms'
     | '/today'
@@ -92,6 +115,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
   CabinetRoute: typeof CabinetRoute
+  NearbyRoute: typeof NearbyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SymptomsRoute: typeof SymptomsRoute
   TodayRoute: typeof TodayRoute
@@ -118,6 +142,13 @@ declare module '@tanstack/react-router' {
       path: '/cabinet'
       fullPath: '/cabinet'
       preLoaderRoute: typeof CabinetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nearby': {
+      id: '/nearby'
+      path: '/nearby'
+      fullPath: '/nearby'
+      preLoaderRoute: typeof NearbyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -148,6 +179,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   CabinetRoute: CabinetRoute,
+  NearbyRoute: NearbyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SymptomsRoute: SymptomsRoute,
   TodayRoute: TodayRoute,

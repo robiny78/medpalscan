@@ -91,7 +91,7 @@ function DayLabels({ days, today }: { days: string[]; today: string }) {
     <div className="mt-1 grid grid-cols-7 gap-1" aria-hidden>
       {days.map((d) => (
         <span key={d} className="text-center text-xs font-semibold leading-tight sm:text-sm">
-          {d === today ? "Today" : dayLabel(d, today).split(" ")[0].replace(",", "")}
+          {d === today ? "Today" : (dayLabel(d, today).split(" ")[0] ?? "").replace(",", "")}
         </span>
       ))}
     </div>

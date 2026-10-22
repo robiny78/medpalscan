@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { MedicineCard } from "@/components/medicine-card";
 import { SlotPicker } from "@/components/slot-picker";
 import { useAuth } from "@/hooks/use-auth";
-import { listMedicines, updateMedicineCategory, updatePillCount, updateSlots } from "@/lib/cabinet";
+import { deleteMedicine, listMedicines, updateMedicineCategory, updatePillCount, updateSlots } from "@/lib/cabinet";
 import { expiryStatus } from "@/lib/med-types";
-import { supabase } from "@/integrations/supabase/client";
+import { MedicineLookEditor } from "@/components/medicine-look-editor";
 import { cn } from "@/lib/utils";
 import { MedicineCategoryPicker } from "@/components/medicine-category-picker";
 import { filterMedicines, MEDICINE_CATEGORIES, medicineCategory, type CategoryFilter } from "@/lib/medicine-categories";
@@ -86,7 +86,7 @@ function CabinetPage() {
     );
 
   const term = search.trim().toLowerCase();
-  const searched = (q.data ?? []).filter((m) => !term || [m.brand_name, m.generic_name, m.treats, ...(m.active_ingredients ?? [])]
+  const searched = (q.data ?? []).filter((m) => !term || [m.brand_name, m.generic_name, m.treats, m.package_colour, m.pill_shape, m.imprint, ...(m.active_ingredients ?? [])]
     .some((v) => v?.toLowerCase().includes(term)));
   const items = filterMedicines(searched, categoryFilter, filter);
   const categoryItems = filterMedicines(searched, categoryFilter, "all");
@@ -161,15 +161,19 @@ function CabinetPage() {
                   onClick={async () => {
                     if (!m.id) return;
                     if (!confirm("Remove this medicine from your cabinet?")) return;
-                    const { error } = await supabase.from("medicines").delete().eq("id", m.id);
-                    if (error) toast.error(error.message);
-                    else qc.invalidateQueries({ queryKey: ["medicines"] });
+                    try {
+                      await deleteMedicine(m.id, m.photo_path);
+                      qc.invalidateQueries({ queryKey: ["medicines"] });
+                    } catch (e) {
+                      toast.error((e as Error).message);
+                    }
                   }}
                 >
                   <Trash2 className="size-5" /> Remove
                 </Button>
               }
             />
+            {m.id && <MedicineLookEditor med={{ ...m, id: m.id }} userId={user.id} />}
             {m.id && <PillCounter id={m.id} count={m.pill_count ?? null} />}
             {m.id && (
               <div className="mt-3">

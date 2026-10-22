@@ -1,6 +1,7 @@
-import { AlertTriangle, CalendarCheck, CalendarX, Hourglass, Pill, PillBottle, Stethoscope, Calendar, ShieldAlert } from "lucide-react";
-import { daysUntilExpiry, expiryStatus, expiringSoon, lowSupply, medName, medSpeech, type Medicine } from "@/lib/med-types";
+import { AlertTriangle, CalendarCheck, CalendarX, Eye, Hourglass, Pill, PillBottle, Stethoscope, Calendar, ShieldAlert } from "lucide-react";
+import { daysUntilExpiry, describeLook, expiryStatus, expiringSoon, lowSupply, medName, medSpeech, type Medicine } from "@/lib/med-types";
 import { SpeakButton } from "./speak-button";
+import { MedicinePhoto } from "./medicine-photo";
 import type { ReactNode } from "react";
 import { MEDICINE_CATEGORIES, medicineCategory } from "@/lib/medicine-categories";
 
@@ -49,6 +50,11 @@ export function MedicineCard({ med, actions }: { med: Medicine; actions?: ReactN
         </div>
         <ExpiryBadge expiry={med.expiry_date} />
       </div>
+      {med.photo_path && (
+        <div className="mt-4">
+          <MedicinePhoto path={med.photo_path} name={medName(med)} />
+        </div>
+      )}
       {(expiringSoon(med.expiry_date) || lowSupply(med.pill_count)) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {expiringSoon(med.expiry_date) && (
@@ -77,6 +83,11 @@ export function MedicineCard({ med, actions }: { med: Medicine; actions?: ReactN
       )}
 
       <div className="mt-4">
+        {describeLook(med) && (
+          <Row icon={<Eye className="size-6" />} label="How it looks">
+            {describeLook(med)}
+          </Row>
+        )}
         {med.treats && (
           <Row icon={<Pill className="size-6" />} label="What it treats">
             {med.treats}

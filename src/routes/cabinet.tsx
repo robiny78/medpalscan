@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { MedicineCard } from "@/components/medicine-card";
 import { SlotPicker } from "@/components/slot-picker";
 import { useAuth } from "@/hooks/use-auth";
-import { listMedicines, updateMedicineCategory, updatePillCount, updateSlots } from "@/lib/cabinet";
+import { deleteMedicine, listMedicines, updateMedicineCategory, updatePillCount, updateSlots } from "@/lib/cabinet";
 import { expiryStatus } from "@/lib/med-types";
-import { supabase } from "@/integrations/supabase/client";
+import { MedicineLookEditor } from "@/components/medicine-look-editor";
 import { cn } from "@/lib/utils";
 import { MedicineCategoryPicker } from "@/components/medicine-category-picker";
 import { filterMedicines, MEDICINE_CATEGORIES, medicineCategory, type CategoryFilter } from "@/lib/medicine-categories";
@@ -86,7 +86,7 @@ function CabinetPage() {
     );
 
   const term = search.trim().toLowerCase();
-  const searched = (q.data ?? []).filter((m) => !term || [m.brand_name, m.generic_name, m.treats, ...(m.active_ingredients ?? [])]
+  const searched = (q.data ?? []).filter((m) => !term || [m.brand_name, m.generic_name, m.treats, m.package_colour, m.pill_shape, m.imprint, ...(m.active_ingredients ?? [])]
     .some((v) => v?.toLowerCase().includes(term)));
   const items = filterMedicines(searched, categoryFilter, filter);
   const categoryItems = filterMedicines(searched, categoryFilter, "all");
@@ -102,7 +102,7 @@ function CabinetPage() {
       <div className="relative">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-muted-foreground" />
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name, ingredient or use" aria-label="Search my medicines"
+          placeholder="Search by name, ingredient, use, colour or markings" aria-label="Search my medicines"
           className="min-h-14 w-full rounded-xl border-2 border-foreground/80 bg-card pl-12 pr-4 text-lg text-card-foreground" />
       </div>
       <div className="space-y-2">
@@ -161,15 +161,19 @@ function CabinetPage() {
                   onClick={async () => {
                     if (!m.id) return;
                     if (!confirm("Remove this medicine from your cabinet?")) return;
-                    const { error } = await supabase.from("medicines").delete().eq("id", m.id);
-                    if (error) toast.error(error.message);
-                    else qc.invalidateQueries({ queryKey: ["medicines"] });
+                    try {
+                      await deleteMedicine(m.id, m.photo_path);
+                      qc.invalidateQueries({ queryKey: ["medicines"] });
+                    } catch (e) {
+                      toast.error((e as Error).message);
+                    }
                   }}
                 >
                   <Trash2 className="size-5" /> Remove
                 </Button>
               }
             />
+            {m.id && <MedicineLookEditor med={{ ...m, id: m.id }} userId={user.id} />}
             {m.id && <PillCounter id={m.id} count={m.pill_count ?? null} />}
             {m.id && (
               <div className="mt-3">

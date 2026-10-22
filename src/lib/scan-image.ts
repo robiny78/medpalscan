@@ -1,7 +1,27 @@
-export function scanDimensions(width: number, height: number) {
+export function scanDimensions(width: number, height: number, maxSide = 2400) {
   if (!width || !height) throw new Error("The photo is empty.");
-  const scale = Math.min(1, 2400 / Math.max(width, height));
+  const scale = Math.min(1, maxSide / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
+/** Smaller JPEG for the saved "how it looks" photo — enough to recognise the pack, light enough to load quickly. */
+export async function prepareMedicinePhoto(file: File): Promise<Blob> {
+  const image = await loadImage(file);
+  const canvas = document.createElement("canvas");
+  try {
+    const size = scanDimensions(image.w, image.h, 1200);
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("The photo could not be prepared.");
+    ctx.drawImage(image.src, 0, 0, size.width, size.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob || blob.size < 100) throw new Error("The photo could not be prepared.");
+    return blob;
+  } finally {
+    image.done();
+    canvas.width = canvas.height = 0;
+  }
 }
 
 async function loadImage(file: File): Promise<{ src: CanvasImageSource; w: number; h: number; done: () => void }> {

@@ -49,3 +49,10 @@ export async function clearTodaySchedule() {
   const { error } = await supabase.from("medicines").update({ time_slots: [] }).not("id", "is", null);
   if (error) throw new Error(error.message);
 }
+
+/** Removes a medicine the user chose to delete, along with its saved photo. */
+export async function deleteMedicine(id: string, photoPath: string | null | undefined) {
+  const { error } = await supabase.from("medicines").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  if (photoPath) await supabase.storage.from("medicine-photos").remove([photoPath]);
+}

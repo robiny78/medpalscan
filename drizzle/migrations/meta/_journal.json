@@ -50,6 +50,13 @@
       "when": 1792570119596,
       "tag": "0006_add_dose_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792635105811,
+      "tag": "0007_add_medicine_visual_identification",
+      "breakpoints": true
     }
   ]
 }

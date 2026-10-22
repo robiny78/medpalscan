@@ -102,7 +102,7 @@ function CabinetPage() {
       <div className="relative">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-muted-foreground" />
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name, ingredient or use" aria-label="Search my medicines"
+          placeholder="Search by name, ingredient, use, colour or markings" aria-label="Search my medicines"
           className="min-h-14 w-full rounded-xl border-2 border-foreground/80 bg-card pl-12 pr-4 text-lg text-card-foreground" />
       </div>
       <div className="space-y-2">

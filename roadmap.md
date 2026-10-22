@@ -40,3 +40,7 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 # Dose check-off
 - [x] Add large Taken / Skip actions with recorded time and Undo for each scheduled Today medicine.
 - [x] Verify signed-in Taken / Skip / Undo flow and phone fit: record survived reload, Undo restored buttons, no phone overflow; 3 tests passed.
+
+# Visual identification
+- [x] Add photo, pack colour, pill shape and imprint to each Cabinet medicine, with private photo storage.
+- [ ] Verify signed-in photo upload, look save, reload and phone fit.

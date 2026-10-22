@@ -250,16 +250,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       </footer>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-foreground/80 bg-card">
-        <ul className="mx-auto grid max-w-3xl grid-cols-6">
+        <ul className="mx-auto grid max-w-3xl grid-cols-7">
           {NAV.map(({ to, label, icon: Icon }) => (
             <li key={to}>
               <Link
                 to={to}
                 activeOptions={{ exact: true }}
-                className="flex min-h-[4.5rem] flex-col items-center justify-center gap-1 break-words px-0.5 text-center text-[0.8rem] font-bold leading-tight sm:text-sm"
+                className="flex min-h-[4.5rem] flex-col items-center justify-center gap-1 break-words px-0.5 text-center text-[0.72rem] font-bold leading-tight sm:text-sm"
                 activeProps={{ className: "bg-primary text-primary-foreground" }}
               >
-                <Icon className="size-7" />
+                <Icon className="size-6 sm:size-7" aria-hidden />
                 {label}
               </Link>
             </li>

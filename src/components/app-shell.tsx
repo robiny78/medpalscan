@@ -50,6 +50,7 @@ const NAV = [
   { to: "/today", label: "Today", icon: CalendarClock },
   { to: "/cabinet", label: "Cabinet", icon: Archive },
   { to: "/symptoms", label: "Symptoms", icon: HeartPulse },
+  { to: "/health-log", label: "Log", icon: NotebookPen },
   { to: "/nearby", label: "Nearby", icon: MapPinned },
   { to: "/account", label: "Account", icon: UserRound },
 ] as const;

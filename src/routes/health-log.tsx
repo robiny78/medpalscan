@@ -57,11 +57,12 @@ function HealthLogPage() {
   const { user, loading } = useAuth();
   const today = localDateKey();
   const days = lastDays(7);
+  const weekStart = days[0] ?? today;
   const [date, setDate] = useState(today);
   const [busy, setBusy] = useState(false);
   const q = useQuery({
-    queryKey: ["health-logs", user?.id, days[0], today],
-    queryFn: () => listHealthLogs(days[0], today),
+    queryKey: ["health-logs", user?.id, weekStart, today],
+    queryFn: () => listHealthLogs(weekStart, today),
     enabled: !!user,
   });
   const logs = q.data ?? [];
@@ -103,8 +104,11 @@ function HealthLogPage() {
 
   function saveWeight() {
     const { value, error } = validateWeight(weight);
-    if (error) return toast.error(error);
-    save({ weight_kg: value }, value == null ? "Weight cleared." : `Weight ${value.toFixed(1)} kg saved for ${when}.`);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    void save({ weight_kg: value }, value == null ? "Weight cleared." : `Weight ${value.toFixed(1)} kg saved for ${when}.`);
   }
 
   return (

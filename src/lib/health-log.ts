@@ -74,9 +74,9 @@ export function summarizeWeek(logs: HealthLog[], days: string[]): WeekSummary {
   const weights = inWeek.filter((l) => l.weight_kg != null).map((l) => Number(l.weight_kg));
   const headacheDays = inWeek.filter((l) => (l.headache ?? 0) > 0).length;
   const severeHeadache = inWeek.some((l) => l.headache === 3);
-  const weightFirst = weights.length ? weights[0] : null;
-  const weightLast = weights.length ? weights[weights.length - 1] : null;
-  const weightChange = weights.length >= 2 ? Math.round((weightLast! - weightFirst!) * 10) / 10 : null;
+  const weightFirst: number | null = weights[0] ?? null;
+  const weightLast: number | null = weights[weights.length - 1] ?? null;
+  const weightChange = weights.length >= 2 && weightFirst != null && weightLast != null ? Math.round((weightLast - weightFirst) * 10) / 10 : null;
 
   const prompts: string[] = [];
   if (severeHeadache)

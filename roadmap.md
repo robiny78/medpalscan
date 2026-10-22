@@ -43,4 +43,4 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 
 # Visual identification
 - [x] Add photo, pack colour, pill shape and imprint to each Cabinet medicine, with private photo storage.
-- [ ] Verify signed-in photo upload, look save, reload and phone fit.
+- [x] Verify signed-in photo upload, look save, reload, search and phone fit; removing the medicine also deleted its photo; 8 tests passed.

@@ -46,6 +46,7 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 - [x] Verify signed-in photo upload, look save, reload, search and phone fit; removing the medicine also deleted its photo; 8 tests passed.
 
 # Health log
-- [ ] Add a Log tab with daily quick-logs for sleep, weight, headache and a note, saved per day to the account.
-- [ ] Add a 7-day trend view with plain-language summaries and cautious "talk to your doctor" prompts.
-- [ ] Verify signed-in logging, reload, trend and phone fit with 7 bottom-bar tabs.
+- [x] Add a Log tab with daily quick-logs for sleep, weight, headache and a note, saved per day to the account.
+- [x] Add a 7-day trend view with plain-language summaries and cautious "talk to your doctor" prompts.
+- [x] Verify signed-in logging, reload, trend and phone fit with 7 bottom-bar tabs: today and yesterday entries saved, survived reload, trend and prompts showed; test entries removed; 7 tests passed.
+- [ ] Language localisation (English, Chinese, Malay, Tamil) — next phase.

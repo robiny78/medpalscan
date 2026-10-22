@@ -113,10 +113,14 @@ export type Database = {
           expiry_date: string | null
           generic_name: string | null
           id: string
+          imprint: string | null
           in_cabinet: boolean
           instructions: string | null
           is_antibiotic: boolean
+          package_colour: string | null
+          photo_path: string | null
           pill_count: number | null
+          pill_shape: string | null
           prescriber: string | null
           source: string
           strength: string | null
@@ -134,10 +138,14 @@ export type Database = {
           expiry_date?: string | null
           generic_name?: string | null
           id?: string
+          imprint?: string | null
           in_cabinet?: boolean
           instructions?: string | null
           is_antibiotic?: boolean
+          package_colour?: string | null
+          photo_path?: string | null
           pill_count?: number | null
+          pill_shape?: string | null
           prescriber?: string | null
           source?: string
           strength?: string | null
@@ -155,10 +163,14 @@ export type Database = {
           expiry_date?: string | null
           generic_name?: string | null
           id?: string
+          imprint?: string | null
           in_cabinet?: boolean
           instructions?: string | null
           is_antibiotic?: boolean
+          package_colour?: string | null
+          photo_path?: string | null
           pill_count?: number | null
+          pill_shape?: string | null
           prescriber?: string | null
           source?: string
           strength?: string | null

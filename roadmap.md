@@ -44,3 +44,8 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 # Visual identification
 - [x] Add photo, pack colour, pill shape and imprint to each Cabinet medicine, with private photo storage.
 - [x] Verify signed-in photo upload, look save, reload, search and phone fit; removing the medicine also deleted its photo; 8 tests passed.
+
+# Health log
+- [ ] Add a Log tab with daily quick-logs for sleep, weight, headache and a note, saved per day to the account.
+- [ ] Add a 7-day trend view with plain-language summaries and cautious "talk to your doctor" prompts.
+- [ ] Verify signed-in logging, reload, trend and phone fit with 7 bottom-bar tabs.

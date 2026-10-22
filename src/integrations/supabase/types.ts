@@ -52,6 +52,39 @@ export type Database = {
           },
         ]
       }
+      health_logs: {
+        Row: {
+          headache: number | null
+          id: string
+          log_date: string
+          note: string | null
+          sleep_hours: number | null
+          updated_at: string
+          user_id: string
+          weight_kg: number | null
+        }
+        Insert: {
+          headache?: number | null
+          id?: string
+          log_date: string
+          note?: string | null
+          sleep_hours?: number | null
+          updated_at?: string
+          user_id?: string
+          weight_kg?: number | null
+        }
+        Update: {
+          headache?: number | null
+          id?: string
+          log_date?: string
+          note?: string | null
+          sleep_hours?: number | null
+          updated_at?: string
+          user_id?: string
+          weight_kg?: number | null
+        }
+        Relationships: []
+      }
       healthcare_portals: {
         Row: {
           created_at: string

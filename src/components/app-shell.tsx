@@ -256,7 +256,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 to={to}
                 activeOptions={{ exact: true }}
-                className="flex min-h-[4.5rem] flex-col items-center justify-center gap-1 break-words px-0.5 text-center text-[0.72rem] font-bold leading-tight sm:text-sm"
+                className="flex min-h-[4.5rem] flex-col items-center justify-center gap-1 break-words px-0 text-center text-[0.7rem] font-bold leading-tight tracking-tighter sm:text-sm sm:tracking-normal"
                 activeProps={{ className: "bg-primary text-primary-foreground" }}
               >
                 <Icon className="size-6 sm:size-7" aria-hidden />

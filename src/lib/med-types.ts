@@ -14,10 +14,24 @@ export type Medicine = {
   active_ingredients: string[];
   time_slots: string[];
   pill_count?: number | null;
+  photo_path?: string | null;
+  package_colour?: string | null;
+  pill_shape?: string | null;
+  imprint?: string | null;
   source?: string;
   in_cabinet?: boolean;
   created_at?: string;
 };
+
+/** Short spoken/visual description of how the medicine looks, or null when nothing is recorded. */
+export function describeLook(m: Pick<Medicine, "package_colour" | "pill_shape" | "imprint">) {
+  const parts = [
+    m.package_colour ? `${m.package_colour} pack` : "",
+    m.pill_shape ?? "",
+    m.imprint ? `marked "${m.imprint}"` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
 
 export type ScanResult = Medicine & { identified: boolean; note: string | null };
 
@@ -73,9 +87,11 @@ export function medName(m: Pick<Medicine, "brand_name" | "generic_name">) {
 
 export function medSpeech(m: Medicine) {
   const st = expiryStatus(m.expiry_date);
+  const look = describeLook(m);
   return [
     medName(m),
     m.generic_name && m.brand_name ? `Generic name: ${m.generic_name}.` : "",
+    look ? `Looks like: ${look}.` : "",
     m.strength ? `Strength: ${m.strength}.` : "",
     m.treats ? `Used for: ${m.treats}.` : "",
     m.instructions ? `Instructions: ${m.instructions}.` : "",

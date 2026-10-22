@@ -1,7 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { SpeakButton } from "@/components/speak-button";
 import { cn } from "@/lib/utils";
-import { dayLabel, headacheLabel, summarizeWeek, type HealthLog } from "@/lib/health-log";
+import { headacheLabel, shortDayLabel, summarizeWeek, type HealthLog } from "@/lib/health-log";
 
 const HEADACHE_STYLE = ["bg-success text-success-foreground", "bg-warning text-warning-foreground", "bg-destructive/80 text-destructive-foreground", "bg-destructive text-destructive-foreground"];
 
@@ -91,7 +91,7 @@ function DayLabels({ days, today }: { days: string[]; today: string }) {
     <div className="mt-1 grid grid-cols-7 gap-1" aria-hidden>
       {days.map((d) => (
         <span key={d} className="text-center text-xs font-semibold leading-tight sm:text-sm">
-          {d === today ? "Today" : (dayLabel(d, today).split(" ")[0] ?? "").replace(",", "")}
+          {shortDayLabel(d, today)}
         </span>
       ))}
     </div>

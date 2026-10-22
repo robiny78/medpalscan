@@ -41,6 +41,11 @@ export function dayLabel(key: string, today = localDateKey()) {
   return toDate(key).toLocaleDateString([], { weekday: "short", day: "numeric" });
 }
 
+/** Short weekday for chart columns, e.g. "Fri"; "Today" for today. */
+export function shortDayLabel(key: string, today = localDateKey()) {
+  return key === today ? "Today" : toDate(key).toLocaleDateString([], { weekday: "short" });
+}
+
 function toDate(key: string) {
   const [y = 1970, m = 1, d = 1] = key.split("-").map(Number);
   return new Date(y, m - 1, d);

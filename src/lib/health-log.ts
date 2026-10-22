@@ -36,12 +36,9 @@ export function lastDays(n = 7, end: Date = new Date()) {
 }
 
 export function dayLabel(key: string, today = localDateKey()) {
-  const [y, m, d] = key.split("-").map(Number);
-  const date = new Date(y, m - 1, d);
   if (key === today) return "Today";
-  const yesterday = lastDays(2, new Date(...(today.split("-").map(Number) as [number, number, number])).valueOf() ? toDate(today) : new Date())[0];
-  if (key === yesterday) return "Yesterday";
-  return date.toLocaleDateString([], { weekday: "short", day: "numeric" });
+  if (key === lastDays(2, toDate(today))[0]) return "Yesterday";
+  return toDate(key).toLocaleDateString([], { weekday: "short", day: "numeric" });
 }
 
 function toDate(key: string) {

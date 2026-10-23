@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { InteractionAlert, SymptomAnalysis } from "./med-types";
 import { scanResults, scanSchema } from "./scan-schema";
+import { appointmentDraft, appointmentScanSchema } from "./appointment-scan";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const MED_JSON = `{"identified": boolean, "category": "tcm"|"western"|"uncategorized", "brand_name": string|null, "generic_name": string|null, "strength": string|null, "treats": string|null (plain everyday language, 1-2 short sentences), "prescriber": string|null (doctor or clinic, only if visible), "dispensed_date": "YYYY-MM-DD"|null, "expiry_date": "YYYY-MM-DD" or "YYYY-MM"|null (only if visible), "instructions": string|null (dosing as printed on label, or typical label directions phrased as "Follow the label/your doctor"), "active_ingredients": string[] (each active ingredient by international generic name, e.g. "paracetamol"), "is_antibiotic": boolean, "warnings": string[] (3-5 short plain-language warnings), "note": string|null (e.g. what was unclear)}`;
 
@@ -99,4 +101,30 @@ export const checkInteractions = createServerFn({ method: "POST" })
       { role: "user", content: [{ type: "text", text: JSON.stringify(data) }] },
     ]);
     return { alerts: Array.isArray(r.alerts) ? r.alerts : [] };
+  });
+
+const APPOINTMENT_SYSTEM = `You read appointment slips, letters, SMS messages and HealthHub app screenshots from Singapore hospitals, polyclinics and clinics for elderly users. Reply with ONLY a JSON object, no markdown: {"found": boolean, "appointment_date": "YYYY-MM-DD"|null, "appointment_time": "HH:MM" (24-hour)|null, "institution": string|null, "doctor": string|null, "purpose": string|null, "note": string|null}
+Rules: read the whole image in any orientation. Copy only what is clearly visible — never guess or invent a date, time, institution, doctor or purpose; use null when unreadable. If the year is not printed, use the next occurrence on or after the given today date. institution = hospital, polyclinic or clinic name with the clinic or department if shown (e.g. "SingHealth Polyclinics - Marine Parade", "TTSH Clinic 1B"). doctor only when a doctor's name is printed. purpose = a short plain-language reason if shown (e.g. "Blood test", "Eye review"). If several appointments are shown, return the earliest upcoming one and mention the others briefly in note. Never return NRIC/FIN numbers, patient names, phone numbers, home addresses, queue numbers, barcodes or payment details. If no appointment is readable, set found=false, all fields null, and explain in note using simple words.`;
+
+export const scanAppointment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      imageBase64: z.string().min(100).max(8_000_000),
+      mediaType: z.string().max(40).optional(),
+      today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { aiJson } = await import("./ai.server");
+    const r = await aiJson(APPOINTMENT_SYSTEM, [
+      {
+        role: "user",
+        content: [
+          { type: "file" as const, data: data.imageBase64, mediaType: data.mediaType || "image/jpeg", providerOptions: { openai: { imageDetail: "high" } } },
+          { type: "text" as const, text: `Today is ${data.today}. Read the follow-up appointment details from this image.` },
+        ],
+      },
+    ], appointmentScanSchema);
+    return appointmentDraft(r);
   });

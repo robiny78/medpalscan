@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { BedDouble, Brain, NotebookPen, Scale } from "lucide-react";
+import { BedDouble, Brain, NotebookPen, Scale, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { HealthTrend } from "@/components/health-trend";
+import { AfterVisitChecklist } from "@/components/after-visit-checklist";
 import { useAuth } from "@/hooks/use-auth";
 import { localDateKey } from "@/lib/dose-log";
 import {
@@ -15,19 +16,36 @@ import {
 } from "@/lib/health-log";
 import { cn } from "@/lib/utils";
 
+type LogView = "visits";
+
 export const Route = createFileRoute("/health-log")({
+  validateSearch: (search: Record<string, unknown>): { view?: LogView } => (search["view"] === "visits" ? { view: "visits" } : {}),
   head: () => ({
     meta: [
-      { title: "MedPalScan — Health Log" },
-      { name: "description", content: "Log sleep, weight and headaches each day in a few taps, and see your 7-day trend." },
-      { property: "og:title", content: "MedPalScan — Health Log" },
-      { property: "og:description", content: "Quick daily sleep, weight and headache log with a clear 7-day trend." },
+      { title: "MedPalScan — Health Log & Doctor Visits" },
+      { name: "description", content: "Log sleep, weight and headaches, save follow-up appointments, doctor's advice and questions for your next visit." },
+      { property: "og:title", content: "MedPalScan — Health Log & Doctor Visits" },
+      { property: "og:description", content: "Daily health log with a 7-day trend, plus an after-visit checklist with appointments and Doctor Mode." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
   component: HealthLogPage,
 });
+
+function ViewSwitch({ view }: { view?: LogView | undefined }) {
+  const tab = (active: boolean) => cn("inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-lg border-2 border-foreground/80 px-3 text-lg font-bold", active ? "bg-primary text-primary-foreground" : "bg-background");
+  return (
+    <nav aria-label="Log sections" className="flex gap-2">
+      <Link to="/health-log" search={{}} aria-current={!view ? "page" : undefined} className={tab(!view)}>
+        <NotebookPen className="size-5 shrink-0" aria-hidden /> Daily log
+      </Link>
+      <Link to="/health-log" search={{ view: "visits" }} aria-current={view === "visits" ? "page" : undefined} className={tab(view === "visits")}>
+        <Stethoscope className="size-5 shrink-0" aria-hidden /> Doctor visits
+      </Link>
+    </nav>
+  );
+}
 
 function Card({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
@@ -55,6 +73,7 @@ function Choice({ pressed, onClick, disabled, children }: { pressed: boolean; on
 
 function HealthLogPage() {
   const { user, loading } = useAuth();
+  const { view } = Route.useSearch();
   const today = localDateKey();
   const days = lastDays(7);
   const weekStart = days[0] ?? today;
@@ -81,7 +100,7 @@ function HealthLogPage() {
     return (
       <div className="space-y-4">
         <h1 className="font-display text-4xl font-bold">Health Log</h1>
-        <p className="text-xl">Sign in to log your sleep, weight and headaches and see your weekly trend.</p>
+        <p className="text-xl">Sign in to log your sleep, weight and headaches, see your weekly trend, and keep your doctor visit checklist.</p>
         <Button asChild size="lg" className="min-h-14 text-xl font-bold">
           <Link to="/account">Sign in</Link>
         </Button>
@@ -111,12 +130,26 @@ function HealthLogPage() {
     void save({ weight_kg: value }, value == null ? "Weight cleared." : `Weight ${value.toFixed(1)} kg saved for ${when}.`);
   }
 
+  if (view === "visits")
+    return (
+      <div className="space-y-6">
+        <section>
+          <h1 className="font-display text-4xl font-bold">Doctor visits</h1>
+          <p className="mt-2 text-xl">Keep your follow-up appointments, your doctor's advice and questions for next time in one place.</p>
+        </section>
+        <ViewSwitch view={view} />
+        <AfterVisitChecklist userId={user.id} />
+      </div>
+    );
+
   return (
     <div className="space-y-6">
       <section>
         <h1 className="font-display text-4xl font-bold">Health Log</h1>
         <p className="mt-2 text-xl">Tap to log how you are doing. Each answer saves straight away.</p>
       </section>
+      <ViewSwitch view={view} />
+
 
       <div role="group" aria-label="Choose the day to log" className="flex gap-2 overflow-x-auto pb-1">
         {[...days].reverse().map((d) => (

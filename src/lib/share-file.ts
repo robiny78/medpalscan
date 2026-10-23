@@ -1,0 +1,15 @@
+/** Opens the phone's share sheet (e.g. to Calendar) when available, otherwise downloads the file. */
+export async function shareOrDownload(file: File, title: string) {
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title });
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = file.name;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

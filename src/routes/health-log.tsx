@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { BedDouble, Brain, NotebookPen, Scale } from "lucide-react";
+import { BedDouble, Brain, NotebookPen, Scale, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { HealthTrend } from "@/components/health-trend";
+import { AfterVisitChecklist } from "@/components/after-visit-checklist";
 import { useAuth } from "@/hooks/use-auth";
 import { localDateKey } from "@/lib/dose-log";
 import {
@@ -15,19 +16,36 @@ import {
 } from "@/lib/health-log";
 import { cn } from "@/lib/utils";
 
+type LogView = "visits";
+
 export const Route = createFileRoute("/health-log")({
+  validateSearch: (search: Record<string, unknown>): { view?: LogView } => (search.view === "visits" ? { view: "visits" } : {}),
   head: () => ({
     meta: [
-      { title: "MedPalScan — Health Log" },
-      { name: "description", content: "Log sleep, weight and headaches each day in a few taps, and see your 7-day trend." },
-      { property: "og:title", content: "MedPalScan — Health Log" },
-      { property: "og:description", content: "Quick daily sleep, weight and headache log with a clear 7-day trend." },
+      { title: "MedPalScan — Health Log & Doctor Visits" },
+      { name: "description", content: "Log sleep, weight and headaches, save follow-up appointments, doctor's advice and questions for your next visit." },
+      { property: "og:title", content: "MedPalScan — Health Log & Doctor Visits" },
+      { property: "og:description", content: "Daily health log with a 7-day trend, plus an after-visit checklist with appointments and Doctor Mode." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
   component: HealthLogPage,
 });
+
+function ViewSwitch({ view }: { view?: LogView }) {
+  const tab = (active: boolean) => cn("inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-lg border-2 border-foreground/80 px-3 text-lg font-bold", active ? "bg-primary text-primary-foreground" : "bg-background");
+  return (
+    <nav aria-label="Log sections" className="flex gap-2">
+      <Link to="/health-log" search={{}} aria-current={!view ? "page" : undefined} className={tab(!view)}>
+        <NotebookPen className="size-5 shrink-0" aria-hidden /> Daily log
+      </Link>
+      <Link to="/health-log" search={{ view: "visits" }} aria-current={view === "visits" ? "page" : undefined} className={tab(view === "visits")}>
+        <Stethoscope className="size-5 shrink-0" aria-hidden /> Doctor visits
+      </Link>
+    </nav>
+  );
+}
 
 function Card({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (

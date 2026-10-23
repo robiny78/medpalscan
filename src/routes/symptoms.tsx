@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { Mic, Loader2, ShieldAlert, Siren, Stethoscope, HeartHandshake, Phone } from "lucide-react";
+import { Mic, Loader2, ShieldAlert, Siren, Stethoscope, HeartHandshake, HeartPulse, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,6 +16,9 @@ import { cn } from "@/lib/utils";
 import { SymptomQuickLookup } from "@/components/symptom-quick-lookup";
 import { QUICK_CONDITIONS, type QuickCondition } from "@/lib/symptom-matcher";
 import { PreExistingConditions } from "@/components/pre-existing-conditions";
+import { ConditionCautions } from "@/components/condition-cautions";
+import { useConditionProfile } from "@/hooks/use-condition-profile";
+import { conditionLabel } from "@/lib/pre-existing-conditions";
 
 export const Route = createFileRoute("/symptoms")({
   head: () => ({
@@ -44,6 +47,9 @@ type SR = { start: () => void; stop: () => void; onresult: (e: { results: ArrayL
 function SymptomsPage() {
   const { user } = useAuth();
   const cab = useQuery({ queryKey: ["medicines", user?.id], queryFn: listMedicines, enabled: !!user });
+  const profile = useConditionProfile(user?.id);
+  const conditionIds = profile.data?.conditions ?? [];
+  const conditionLabels = conditionIds.map(conditionLabel).filter((l): l is string => !!l);
   const [picked, setPicked] = useState<string[]>([]);
   const [quickCondition, setQuickCondition] = useState<QuickCondition | null>(null);
   const [details, setDetails] = useState("");
@@ -97,7 +103,8 @@ function SymptomsPage() {
         expired: expiryStatus(m.expiry_date) === "expired",
         ingredients: ingredientsOf(m),
       }));
-      setRes(await checkSymptoms({ data: { symptoms: picked, details, cabinet } }));
+      const condition_notes = profile.data?.other_notes ?? null;
+      setRes(await checkSymptoms({ data: { symptoms: picked, details, cabinet, conditions: conditionLabels, condition_notes } }));
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -110,6 +117,7 @@ function SymptomsPage() {
         res.urgency === "emergency" ? "This may be an emergency. Call 911 now." : "",
         res.summary,
         res.antibiotic_warning ?? "",
+        res.condition_considerations?.length ? "Because of your illnesses: " + res.condition_considerations.join(". ") : "",
         res.matches.length ? "Medicines in your cabinet that may be relevant: " + res.matches.map((m) => `${m.medicine}. ${m.relevance}. Caution: ${m.caution}`).join(". ") : "",
         "Next steps: " + res.next_steps.join(". "),
         "This is information only, not medical advice.",
@@ -129,10 +137,11 @@ function SymptomsPage() {
       </div>
 
       <DuplicateAlerts meds={cab.data ?? []} />
+      <ConditionCautions meds={cab.data ?? []} conditions={conditionIds} title="Medicines in your cabinet to check because of your illnesses" />
 
       <SymptomQuickLookup condition={quickCondition} onChange={selectQuickCondition}
         medicines={cab.data ?? []} signedIn={!!user} loading={cab.isPending}
-        failed={cab.isError} onRetry={() => { void cab.refetch(); }} />
+        failed={cab.isError} onRetry={() => { void cab.refetch(); }} conditions={conditionIds} />
 
       {!user && (
         <p className="rounded-xl bg-muted p-4 text-lg">
@@ -182,6 +191,21 @@ function SymptomsPage() {
         </Button>
       </div>
 
+      {user && (
+        <p className="flex gap-2 rounded-xl bg-muted p-4 text-lg">
+          <HeartPulse className="mt-1 size-6 shrink-0" aria-hidden />
+          <span>
+            {conditionIds.includes("none") ? (
+              <>You saved <b>No known illnesses</b>. Update the list at the bottom of this page if that changes.</>
+            ) : conditionLabels.length ? (
+              <>The check will take your saved illnesses into account: <b>{conditionLabels.join(", ")}</b>.</>
+            ) : (
+              <>Save your long-term illnesses at the bottom of this page so the check can take them into account.</>
+            )}
+          </span>
+        </p>
+      )}
+
       <Button size="lg" className="min-h-16 w-full text-xl font-bold" onClick={analyse} disabled={loading || (!picked.length && !details.trim())}>
         {loading ? (
           <>
@@ -224,6 +248,12 @@ function SymptomsPage() {
               <>
                 <h2 className="mt-5 text-xl font-bold">Get urgent help if you notice</h2>
                 <ul className="mt-1 list-disc space-y-1 pl-6 text-lg">{res.red_flags.map((r, i) => <li key={i}>{r}</li>)}</ul>
+              </>
+            )}
+            {!!res.condition_considerations?.length && (
+              <>
+                <h2 className="mt-5 flex items-center gap-2 text-xl font-bold"><HeartPulse className="size-6 shrink-0" aria-hidden /> Because of your illnesses</h2>
+                <ul className="mt-1 list-disc space-y-1 pl-6 text-lg">{res.condition_considerations.map((c, i) => <li key={i}>{c}</li>)}</ul>
               </>
             )}
             <h2 className="mt-5 text-xl font-bold">From your cabinet</h2>

@@ -60,3 +60,8 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 # Pre-existing illnesses (Symptoms tab)
 - [x] Add a saved checklist of long-term illnesses plus a type-or-speak notes box, kept in the account until changed.
 - [x] Verified signed-in at phone size: choices and notes survived reload, "No known illnesses" clears other choices; 6 tests passed; test entry removed.
+
+# Illness-aware safety checks
+- [x] Cross-check saved illnesses against active ingredients (decongestants, NSAIDs, aspirin, steroids, drowsy antihistamines, paracetamol, magnesium/aluminium antacids, tramadol, breathing-affecting beta-blockers) in scan review, Cabinet, Symptoms and quick lookup; add Stomach ulcers to the illness list.
+- [x] Send saved illnesses and notes to the symptom checker and show "Because of your illnesses" points.
+- [x] Verified signed-in at phone size: Cabinet and Symptoms warnings shown, symptom check accounted for high blood pressure and kidney disease; 8 tests passed; test medicines removed.

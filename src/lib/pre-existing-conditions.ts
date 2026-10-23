@@ -12,6 +12,7 @@ export const CONDITIONS = [
   { id: "copd", label: "COPD / lung disease" },
   { id: "kidney_disease", label: "Kidney disease" },
   { id: "liver_disease", label: "Liver disease" },
+  { id: "stomach_ulcer", label: "Stomach ulcers" },
   { id: "arthritis", label: "Arthritis" },
   { id: "gout", label: "Gout" },
   { id: "thyroid", label: "Thyroid problems" },

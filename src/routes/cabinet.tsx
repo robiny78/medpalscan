@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { MedicineCategoryPicker } from "@/components/medicine-category-picker";
 import { filterMedicines, MEDICINE_CATEGORIES, medicineCategory, type CategoryFilter } from "@/lib/medicine-categories";
 import { medName } from "@/lib/med-types";
+import { ConditionCautions } from "@/components/condition-cautions";
+import { useConditionProfile } from "@/hooks/use-condition-profile";
 
 export const Route = createFileRoute("/cabinet")({
   head: () => ({
@@ -72,6 +74,7 @@ function CabinetPage() {
   const [categorySaving, setCategorySaving] = useState<string | null>(null);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["medicines", user?.id], queryFn: listMedicines, enabled: !!user });
+  const profile = useConditionProfile(user?.id);
 
   if (loading) return <p className="text-xl">Loading…</p>;
   if (!user)
@@ -99,6 +102,7 @@ function CabinetPage() {
   return (
     <div className="space-y-5">
       <h1 className="font-display text-4xl font-bold">My Cabinet</h1>
+      <ConditionCautions meds={q.data ?? []} conditions={profile.data?.conditions ?? []} />
       <div className="relative">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-muted-foreground" />
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}

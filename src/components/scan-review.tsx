@@ -12,6 +12,9 @@ import { checkInteractions } from "@/lib/med.functions";
 import { saveMedicine } from "@/lib/cabinet";
 import { MedicineCategoryPicker } from "@/components/medicine-category-picker";
 import { medicineCategory } from "@/lib/medicine-categories";
+import { ConditionCautions } from "@/components/condition-cautions";
+import { useAuth } from "@/hooks/use-auth";
+import { useConditionProfile } from "@/hooks/use-condition-profile";
 
 const FIELDS: { key: keyof Medicine; label: string; type?: string; placeholder?: string }[] = [
   { key: "brand_name", label: "Brand name" },
@@ -24,6 +27,8 @@ const FIELDS: { key: keyof Medicine; label: string; type?: string; placeholder?:
 ];
 
 export function ScanReview({ initial, cabinet, signedIn, onSaved }: { initial: ScanResult; cabinet: Medicine[]; signedIn: boolean; onSaved: () => void }) {
+  const { user } = useAuth();
+  const profile = useConditionProfile(signedIn ? user?.id : null);
   const [med, setMed] = useState<ScanResult>(initial);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -67,6 +72,7 @@ export function ScanReview({ initial, cabinet, signedIn, onSaved }: { initial: S
           {dups.map((d) => `${d.shared.join(", ")} (also in ${medName(d.med)})`).join("; ")}. Don't take both unless your doctor or pharmacist says so.
         </div>
       )}
+      <ConditionCautions meds={[med]} conditions={profile.data?.conditions ?? []} title={`Check before taking ${medName(med)} because of your illnesses`} />
       <InteractionList alerts={alerts} />
 
       <MedicineCard

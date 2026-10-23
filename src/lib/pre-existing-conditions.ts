@@ -26,7 +26,7 @@ export const NO_CONDITIONS = "none";
 export const NOTES_MAX = 1000;
 
 export type ConditionId = (typeof CONDITIONS)[number]["id"] | typeof NO_CONDITIONS;
-const IDS = [...CONDITIONS.map((c) => c.id), NO_CONDITIONS] as [ConditionId, ...ConditionId[]];
+const IDS: [ConditionId, ...ConditionId[]] = [NO_CONDITIONS, ...CONDITIONS.map((c) => c.id)];
 
 export type ConditionProfile = { conditions: ConditionId[]; other_notes: string | null; updated_at: string | null };
 
@@ -51,7 +51,7 @@ export function toggleCondition(current: ConditionId[], id: ConditionId): Condit
   return [...current.filter((c) => c !== NO_CONDITIONS), id];
 }
 
-export function conditionLabel(id: string) {
+export function conditionLabel(id: string): string | null {
   if (id === NO_CONDITIONS) return "No known illnesses";
   return CONDITIONS.find((c) => c.id === id)?.label ?? null;
 }

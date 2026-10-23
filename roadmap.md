@@ -50,3 +50,9 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 - [x] Add a 7-day trend view with plain-language summaries and cautious "talk to your doctor" prompts.
 - [x] Verify signed-in logging, reload, trend and phone fit with 7 bottom-bar tabs: today and yesterday entries saved, survived reload, trend and prompts showed; test entries removed; 7 tests passed.
 - [ ] Language localisation (English, Chinese, Malay, Tamil) — next phase.
+
+# After-visit checklist (Log tab)
+- [ ] Follow-up appointments: scan slip/screenshot to pre-fill, edit and save; one-tap phone calendar with alerts; HealthHub link.
+- [ ] Doctor's advice: large-text notes with voice dictation and quick tags.
+- [ ] Questions for next visit: checklist plus full-screen Doctor Mode check-off.
+- [ ] Tests and signed-in verification at phone size.

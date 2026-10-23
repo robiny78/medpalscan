@@ -100,7 +100,7 @@ function HealthLogPage() {
     return (
       <div className="space-y-4">
         <h1 className="font-display text-4xl font-bold">Health Log</h1>
-        <p className="text-xl">Sign in to log your sleep, weight and headaches and see your weekly trend.</p>
+        <p className="text-xl">Sign in to log your sleep, weight and headaches, see your weekly trend, and keep your doctor visit checklist.</p>
         <Button asChild size="lg" className="min-h-14 text-xl font-bold">
           <Link to="/account">Sign in</Link>
         </Button>

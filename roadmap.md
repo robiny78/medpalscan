@@ -52,7 +52,7 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 - [ ] Language localisation (English, Chinese, Malay, Tamil) — next phase.
 
 # After-visit checklist (Log tab)
-- [ ] Follow-up appointments: scan slip/screenshot to pre-fill, edit and save; one-tap phone calendar with alerts; HealthHub link.
-- [ ] Doctor's advice: large-text notes with voice dictation and quick tags.
-- [ ] Questions for next visit: checklist plus full-screen Doctor Mode check-off.
-- [ ] Tests and signed-in verification at phone size.
+- [x] Follow-up appointments: scan slip/screenshot to pre-fill, edit and save; one-tap phone calendar with alerts; HealthHub link.
+- [x] Doctor's advice: large-text notes with voice dictation and quick tags.
+- [x] Questions for next visit: checklist plus full-screen Doctor Mode check-off.
+- [x] Verified signed-in at phone size: sample slip read correctly (no ID number), saved, calendar file with 2 alerts, advice/questions survived reload, Doctor Mode tick saved; test data removed; 6 tests passed. Real-phone microphone and calendar import remain device-only.

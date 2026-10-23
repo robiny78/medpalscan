@@ -15,6 +15,7 @@ import { expiryStatus, medName, type SymptomAnalysis } from "@/lib/med-types";
 import { cn } from "@/lib/utils";
 import { SymptomQuickLookup } from "@/components/symptom-quick-lookup";
 import { QUICK_CONDITIONS, type QuickCondition } from "@/lib/symptom-matcher";
+import { PreExistingConditions } from "@/components/pre-existing-conditions";
 
 export const Route = createFileRoute("/symptoms")({
   head: () => ({
@@ -247,6 +248,8 @@ function SymptomsPage() {
           </div>
         </section>
       )}
+
+      <PreExistingConditions userId={user?.id ?? null} />
     </div>
   );
 }

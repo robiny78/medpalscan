@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      care_appointments: {
+        Row: {
+          appointment_date: string
+          appointment_time: string | null
+          created_at: string
+          doctor: string | null
+          id: string
+          institution: string
+          purpose: string | null
+          user_id: string
+        }
+        Insert: {
+          appointment_date: string
+          appointment_time?: string | null
+          created_at?: string
+          doctor?: string | null
+          id?: string
+          institution: string
+          purpose?: string | null
+          user_id?: string
+        }
+        Update: {
+          appointment_date?: string
+          appointment_time?: string | null
+          created_at?: string
+          doctor?: string | null
+          id?: string
+          institution?: string
+          purpose?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      doctor_advice: {
+        Row: {
+          advice: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          advice: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          advice?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       dose_logs: {
         Row: {
           dose_date: string
@@ -211,6 +265,33 @@ export type Database = {
           treats?: string | null
           user_id?: string
           warnings?: string[]
+        }
+        Relationships: []
+      }
+      visit_questions: {
+        Row: {
+          answered: boolean
+          answered_at: string | null
+          created_at: string
+          id: string
+          question: string
+          user_id: string
+        }
+        Insert: {
+          answered?: boolean
+          answered_at?: string | null
+          created_at?: string
+          id?: string
+          question: string
+          user_id?: string
+        }
+        Update: {
+          answered?: boolean
+          answered_at?: string | null
+          created_at?: string
+          id?: string
+          question?: string
+          user_id?: string
         }
         Relationships: []
       }

@@ -268,6 +268,27 @@ export type Database = {
         }
         Relationships: []
       }
+      pre_existing_conditions: {
+        Row: {
+          conditions: string[]
+          other_notes: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          conditions?: string[]
+          other_notes?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          conditions?: string[]
+          other_notes?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       visit_questions: {
         Row: {
           answered: boolean

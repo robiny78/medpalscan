@@ -41,6 +41,7 @@ export type SymptomAnalysis = {
   red_flags: string[];
   matches: { medicine: string; relevance: string; caution: string }[];
   antibiotic_warning: string | null;
+  condition_considerations?: string[];
   next_steps: string[];
 };
 

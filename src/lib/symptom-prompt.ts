@@ -5,15 +5,15 @@ export type SymptomCabinetItem = {
   treats: string | null;
   is_antibiotic: boolean;
   expired: boolean;
-  ingredients?: string[];
+  ingredients?: string[] | undefined;
 };
 
 export type SymptomPromptInput = {
   symptoms: string[];
   details: string;
   cabinet: SymptomCabinetItem[];
-  conditions?: string[];
-  condition_notes?: string | null;
+  conditions?: string[] | undefined;
+  condition_notes?: string | null | undefined;
 };
 
 /** The user message sent to the symptom checker, including saved long-term illnesses. */

@@ -73,6 +73,7 @@ function Choice({ pressed, onClick, disabled, children }: { pressed: boolean; on
 
 function HealthLogPage() {
   const { user, loading } = useAuth();
+  const { view } = Route.useSearch();
   const today = localDateKey();
   const days = lastDays(7);
   const weekStart = days[0] ?? today;
@@ -129,12 +130,26 @@ function HealthLogPage() {
     void save({ weight_kg: value }, value == null ? "Weight cleared." : `Weight ${value.toFixed(1)} kg saved for ${when}.`);
   }
 
+  if (view === "visits")
+    return (
+      <div className="space-y-6">
+        <section>
+          <h1 className="font-display text-4xl font-bold">Doctor visits</h1>
+          <p className="mt-2 text-xl">Keep your follow-up appointments, your doctor's advice and questions for next time in one place.</p>
+        </section>
+        <ViewSwitch view={view} />
+        <AfterVisitChecklist userId={user.id} />
+      </div>
+    );
+
   return (
     <div className="space-y-6">
       <section>
         <h1 className="font-display text-4xl font-bold">Health Log</h1>
         <p className="mt-2 text-xl">Tap to log how you are doing. Each answer saves straight away.</p>
       </section>
+      <ViewSwitch view={view} />
+
 
       <div role="group" aria-label="Choose the day to log" className="flex gap-2 overflow-x-auto pb-1">
         {[...days].reverse().map((d) => (

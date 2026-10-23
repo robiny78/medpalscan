@@ -56,3 +56,7 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 - [x] Doctor's advice: large-text notes with voice dictation and quick tags.
 - [x] Questions for next visit: checklist plus full-screen Doctor Mode check-off.
 - [x] Verified signed-in at phone size: sample slip read correctly (no ID number), saved, calendar file with 2 alerts, advice/questions survived reload, Doctor Mode tick saved; test data removed; 6 tests passed. Real-phone microphone and calendar import remain device-only.
+
+# Pre-existing illnesses (Symptoms tab)
+- [x] Add a saved checklist of long-term illnesses plus a type-or-speak notes box, kept in the account until changed.
+- [x] Verified signed-in at phone size: choices and notes survived reload, "No known illnesses" clears other choices; 6 tests passed; test entry removed.

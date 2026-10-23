@@ -71,6 +71,13 @@
       "when": 1792738483881,
       "tag": "0009_add_after_visit_checklist",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792739656374,
+      "tag": "0010_add_pre_existing_conditions",
+      "breakpoints": true
     }
   ]
 }

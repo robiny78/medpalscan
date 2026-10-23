@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 type LogView = "visits";
 
 export const Route = createFileRoute("/health-log")({
-  validateSearch: (search: Record<string, unknown>): { view?: LogView } => (search.view === "visits" ? { view: "visits" } : {}),
+  validateSearch: (search: Record<string, unknown>): { view?: LogView } => (search["view"] === "visits" ? { view: "visits" } : {}),
   head: () => ({
     meta: [
       { title: "MedPalScan — Health Log & Doctor Visits" },
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/health-log")({
   component: HealthLogPage,
 });
 
-function ViewSwitch({ view }: { view?: LogView }) {
+function ViewSwitch({ view }: { view?: LogView | undefined }) {
   const tab = (active: boolean) => cn("inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-lg border-2 border-foreground/80 px-3 text-lg font-bold", active ? "bg-primary text-primary-foreground" : "bg-background");
   return (
     <nav aria-label="Log sections" className="flex gap-2">

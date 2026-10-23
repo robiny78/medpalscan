@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Pill, ShieldAlert } from "lucide-react";
+import { HeartPulse, Pill, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SpeakButton } from "@/components/speak-button";
 import { medName, type Medicine } from "@/lib/med-types";
 import { QUICK_CONDITIONS, quickMatches, type QuickCondition } from "@/lib/symptom-matcher";
+import { conditionCautions } from "@/lib/condition-cautions";
 
-export function SymptomQuickLookup({ condition, onChange, medicines, signedIn, loading, failed, onRetry }: {
+export function SymptomQuickLookup({ condition, onChange, medicines, signedIn, loading, failed, onRetry, conditions = [] }: {
   condition: QuickCondition | null;
   onChange: (condition: QuickCondition | null) => void;
   medicines: Medicine[];
@@ -13,7 +14,10 @@ export function SymptomQuickLookup({ condition, onChange, medicines, signedIn, l
   loading: boolean;
   failed: boolean;
   onRetry: () => void;
+  /** Saved pre-existing illness ids. */
+  conditions?: readonly string[];
 }) {
+  const hasIllnesses = conditions.some((c) => c !== "none");
   const matches = condition ? quickMatches(condition, medicines) : [];
   return (
     <section aria-labelledby="quick-heading" className="space-y-4 border-y-2 border-border py-5">
@@ -42,15 +46,17 @@ export function SymptomQuickLookup({ condition, onChange, medicines, signedIn, l
             {matches.map(({ medicine: m, reason, duplicates, directions }) => {
               const duplicateText = duplicates.map((d) => `${d.shared.join(", ")} is also in ${medName(d.med)}. Taking both could cause a double dose.`).join(" ");
               const limit = "Your safe daily dose limit has not been verified. Check the original package or ask a pharmacist; do not infer a dose from strength.";
+              const illnessText = conditionCautions(m, conditions).map((c) => c.message).join(" ");
               return <article key={m.id ?? medName(m)} className="space-y-3 rounded-lg border-2 border-primary bg-card p-4 text-lg">
                 <h3 className="flex items-start gap-2 text-xl font-bold"><Pill className="mt-1 size-6 shrink-0" />{medName(m)}{m.strength ? ` · ${m.strength}` : ""}</h3>
                 <p>{reason}</p>
                 <p><strong>Saved directions:</strong> {directions ?? "Not recorded. Check the original label before use."}</p>
                 <p><strong>Dose limit:</strong> {limit}</p>
+                {illnessText && <p className="flex gap-2 font-bold text-destructive"><HeartPulse className="size-6 shrink-0" aria-hidden />{illnessText}</p>}
                 {duplicateText && <p className="flex gap-2 font-bold text-destructive"><ShieldAlert className="size-6 shrink-0" />{duplicateText} Check with your pharmacist before combining medicines.</p>}
                 {m.warnings.length > 0 && <ul className="list-disc space-y-1 pl-6">{m.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>}
-                <p className="text-muted-foreground">Saved scan details may be incorrect. Follow your confirmed prescription; this lookup cannot check your health conditions or doses already taken.</p>
-                <SpeakButton label={`Read ${medName(m)} match aloud`} text={[medName(m), reason, directions, limit, duplicateText, ...m.warnings].filter(Boolean).join(". ")} />
+                <p className="text-muted-foreground">Saved scan details may be incorrect. Follow your confirmed prescription. {hasIllnesses ? "Checked against the illnesses you saved below" : "Save your illnesses below so this lookup can check them"}; it cannot check doses already taken.</p>
+                <SpeakButton label={`Read ${medName(m)} match aloud`} text={[medName(m), reason, directions, limit, illnessText, duplicateText, ...m.warnings].filter(Boolean).join(". ")} />
               </article>;
             })}
           </>}

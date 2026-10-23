@@ -117,6 +117,7 @@ function SymptomsPage() {
         res.urgency === "emergency" ? "This may be an emergency. Call 911 now." : "",
         res.summary,
         res.antibiotic_warning ?? "",
+        res.condition_considerations?.length ? "Because of your illnesses: " + res.condition_considerations.join(". ") : "",
         res.matches.length ? "Medicines in your cabinet that may be relevant: " + res.matches.map((m) => `${m.medicine}. ${m.relevance}. Caution: ${m.caution}`).join(". ") : "",
         "Next steps: " + res.next_steps.join(". "),
         "This is information only, not medical advice.",
@@ -194,7 +195,9 @@ function SymptomsPage() {
         <p className="flex gap-2 rounded-xl bg-muted p-4 text-lg">
           <HeartPulse className="mt-1 size-6 shrink-0" aria-hidden />
           <span>
-            {conditionLabels.length ? (
+            {conditionIds.includes("none") ? (
+              <>You saved <b>No known illnesses</b>. Update the list at the bottom of this page if that changes.</>
+            ) : conditionLabels.length ? (
               <>The check will take your saved illnesses into account: <b>{conditionLabels.join(", ")}</b>.</>
             ) : (
               <>Save your long-term illnesses at the bottom of this page so the check can take them into account.</>

@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { deleteMedicine, listMedicines, updateMedicineCategory, updatePillCount, updateSlots } from "@/lib/cabinet";
 import { expiryStatus } from "@/lib/med-types";
 import { MedicineLookEditor } from "@/components/medicine-look-editor";
+import { ExpiryDateEditor } from "@/components/expiry-date-editor";
 import { cn } from "@/lib/utils";
 import { MedicineCategoryPicker } from "@/components/medicine-category-picker";
 import { filterMedicines, MEDICINE_CATEGORIES, medicineCategory, type CategoryFilter } from "@/lib/medicine-categories";
@@ -177,6 +178,7 @@ function CabinetPage() {
                 </Button>
               }
             />
+            {m.id && <ExpiryDateEditor key={`${m.id}-${m.expiry_date ?? ""}`} med={{ ...m, id: m.id }} />}
             {m.id && <MedicineLookEditor med={{ ...m, id: m.id }} userId={user.id} />}
             {m.id && <PillCounter id={m.id} count={m.pill_count ?? null} />}
             {m.id && (

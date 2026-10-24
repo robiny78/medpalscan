@@ -40,6 +40,11 @@ export async function updateMedicineCategory(id: string, category: MedicineCateg
   if (error) throw new Error(error.message);
 }
 
+export async function updateExpiryDate(id: string, expiry_date: string | null) {
+  const { error } = await supabase.from("medicines").update({ expiry_date }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
 export async function updatePillCount(id: string, pill_count: number) {
   const { error } = await supabase.from("medicines").update({ pill_count }).eq("id", id);
   if (error) throw new Error(error.message);

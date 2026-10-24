@@ -1,6 +1,7 @@
 import { AlertTriangle, CalendarCheck, CalendarX, Eye, Hourglass, Pill, PillBottle, Stethoscope, Calendar, ShieldAlert } from "lucide-react";
 import { daysUntilExpiry, describeLook, expiryStatus, expiringSoon, lowSupply, medName, medSpeech, type Medicine } from "@/lib/med-types";
 import { SpeakButton } from "./speak-button";
+import { ExpiryOutcomeCheck } from "./expiry-outcome";
 import { MedicinePhoto } from "./medicine-photo";
 import type { ReactNode } from "react";
 import { MEDICINE_CATEGORIES, medicineCategory } from "@/lib/medicine-categories";
@@ -117,6 +118,7 @@ export function MedicineCard({ med, actions }: { med: Medicine; actions?: ReactN
       <div className="mt-4 flex flex-wrap gap-3">
         <SpeakButton text={medSpeech(med)} />
         {actions}
+        {(expiryStatus(med.expiry_date) === "expired" || expiringSoon(med.expiry_date)) && <ExpiryOutcomeCheck med={med} />}
       </div>
     </article>
   );

@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      body_profiles: {
+        Row: {
+          height_cm: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          height_cm: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          height_cm?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       care_appointments: {
         Row: {
           appointment_date: string
@@ -44,6 +62,33 @@ export type Database = {
           institution?: string
           purpose?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      caregiver_shares: {
+        Row: {
+          caregiver_email: string
+          created_at: string
+          id: string
+          owner_email: string | null
+          owner_id: string
+          sections: string[]
+        }
+        Insert: {
+          caregiver_email: string
+          created_at?: string
+          id?: string
+          owner_email?: string | null
+          owner_id?: string
+          sections?: string[]
+        }
+        Update: {
+          caregiver_email?: string
+          created_at?: string
+          id?: string
+          owner_email?: string | null
+          owner_id?: string
+          sections?: string[]
         }
         Relationships: []
       }
@@ -321,7 +366,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      caregiver_view: { Args: { _share_id: string }; Returns: Json }
+      leave_caregiver_share: { Args: { _share_id: string }; Returns: undefined }
+      my_verified_email: { Args: never; Returns: string }
+      shared_with_me: {
+        Args: never
+        Returns: {
+          created_at: string
+          owner_email: string
+          sections: string[]
+          share_id: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

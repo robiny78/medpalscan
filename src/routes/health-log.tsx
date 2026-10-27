@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { BedDouble, Brain, NotebookPen, Scale, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { HealthTrend } from "@/components/health-trend";
 import { AfterVisitChecklist } from "@/components/after-visit-checklist";
+import { BmiCard } from "@/components/bmi-card";
 import { useAuth } from "@/hooks/use-auth";
 import { localDateKey } from "@/lib/dose-log";
 import {
@@ -73,6 +74,7 @@ function Choice({ pressed, onClick, disabled, children }: { pressed: boolean; on
 
 function HealthLogPage() {
   const { user, loading } = useAuth();
+  const queryClient = useQueryClient();
   const { view } = Route.useSearch();
   const today = localDateKey();
   const days = lastDays(7);
@@ -113,6 +115,7 @@ function HealthLogPage() {
     try {
       await saveHealthLog(date, patch);
       await q.refetch();
+      if ("weight_kg" in patch) await queryClient.invalidateQueries({ queryKey: ["latest-weight", user!.id] });
       toast.success(message);
     } catch (e) {
       toast.error((e as Error).message);
@@ -222,6 +225,8 @@ function HealthLogPage() {
           </Button>
         </div>
       </Card>
+
+      <BmiCard userId={user.id} today={today} />
 
       <Card icon={<NotebookPen className="size-7" aria-hidden />} title={`Note — ${when}`}>
         <label htmlFor="note" className="text-lg">Anything else to remember for your doctor? (optional)</label>

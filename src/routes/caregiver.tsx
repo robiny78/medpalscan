@@ -54,7 +54,7 @@ function Back() {
 function CaregiverPage() {
   const { user, loading } = useAuth();
   const { share } = Route.useSearch();
-  const q = useQuery({ queryKey: ["caregiver-view", user?.id, share], queryFn: () => loadCaregiverView(share!), enabled: !!user && !!share });
+  const q = useQuery({ queryKey: ["caregiver-view", user?.id, share], queryFn: () => loadCaregiverView(share!), enabled: !!user && !!share, retry: false });
   const today = localDateKey();
 
   if (loading) return <p className="text-xl">Loading…</p>;

@@ -65,3 +65,7 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 - [x] Cross-check saved illnesses against active ingredients (decongestants, NSAIDs, aspirin, steroids, drowsy antihistamines, paracetamol, magnesium/aluminium antacids, tramadol, breathing-affecting beta-blockers) in scan review, Cabinet, Symptoms and quick lookup; add Stomach ulcers to the illness list.
 - [x] Send saved illnesses and notes to the symptom checker and show "Because of your illnesses" points.
 - [x] Verified signed-in at phone size: Cabinet and Symptoms warnings shown, symptom check accounted for high blood pressure and kidney disease; 8 tests passed; test medicines removed.
+
+# BMI and caregiver access
+- [x] Add BMI calculator with saved height and Singapore Asian classification to the Log tab.
+- [x] Add view-only caregiver sharing with owner-chosen sections, invites and a caregiver view page.

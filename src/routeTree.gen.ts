@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as CabinetRouteImport } from './routes/cabinet'
+import { Route as CaregiverRouteImport } from './routes/caregiver'
 import { Route as HealthLogRouteImport } from './routes/health-log'
 import { Route as NearbyRouteImport } from './routes/nearby'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -31,6 +32,11 @@ const AccountRoute = AccountRouteImport.update({
 const CabinetRoute = CabinetRouteImport.update({
   id: '/cabinet',
   path: '/cabinet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CaregiverRoute = CaregiverRouteImport.update({
+  id: '/caregiver',
+  path: '/caregiver',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HealthLogRoute = HealthLogRouteImport.update({
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/cabinet': typeof CabinetRoute
+  '/caregiver': typeof CaregiverRoute
   '/health-log': typeof HealthLogRoute
   '/nearby': typeof NearbyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/cabinet': typeof CabinetRoute
+  '/caregiver': typeof CaregiverRoute
   '/health-log': typeof HealthLogRoute
   '/nearby': typeof NearbyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/cabinet': typeof CabinetRoute
+  '/caregiver': typeof CaregiverRoute
   '/health-log': typeof HealthLogRoute
   '/nearby': typeof NearbyRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/cabinet'
+    | '/caregiver'
     | '/health-log'
     | '/nearby'
     | '/reset-password'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/cabinet'
+    | '/caregiver'
     | '/health-log'
     | '/nearby'
     | '/reset-password'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/cabinet'
+    | '/caregiver'
     | '/health-log'
     | '/nearby'
     | '/reset-password'
@@ -127,6 +139,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
   CabinetRoute: typeof CabinetRoute
+  CaregiverRoute: typeof CaregiverRoute
   HealthLogRoute: typeof HealthLogRoute
   NearbyRoute: typeof NearbyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -155,6 +168,13 @@ declare module '@tanstack/react-router' {
       path: '/cabinet'
       fullPath: '/cabinet'
       preLoaderRoute: typeof CabinetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/caregiver': {
+      id: '/caregiver'
+      path: '/caregiver'
+      fullPath: '/caregiver'
+      preLoaderRoute: typeof CaregiverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/health-log': {
@@ -199,6 +219,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   CabinetRoute: CabinetRoute,
+  CaregiverRoute: CaregiverRoute,
   HealthLogRoute: HealthLogRoute,
   NearbyRoute: NearbyRoute,
   ResetPasswordRoute: ResetPasswordRoute,

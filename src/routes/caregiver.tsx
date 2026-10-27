@@ -6,13 +6,12 @@ import { Button } from "@/components/ui/button";
 import { BmiResult } from "@/components/bmi-card";
 import { useAuth } from "@/hooks/use-auth";
 import { calculateBmi } from "@/lib/bmi";
-import { groupDosesByDate, loadCaregiverView } from "@/lib/caregiver";
+import { groupDosesByDate, loadCaregiverView, sectionLabel } from "@/lib/caregiver";
 import { formatRecordedTime, localDateKey } from "@/lib/dose-log";
 import { dayLabel, headacheLabel } from "@/lib/health-log";
 import { conditionLabel } from "@/lib/pre-existing-conditions";
 import { formatAppointmentDate, formatAppointmentTime } from "@/lib/after-visit";
 import { describeLook, expiringSoon, expiryStatus, lowSupply, medName, SLOTS } from "@/lib/med-types";
-import { sectionLabel } from "@/lib/caregiver";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

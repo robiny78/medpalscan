@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { HealthcarePortals } from "@/components/healthcare-portals";
 import { SocialSignIn } from "@/components/social-sign-in";
+import { CaregiverSharing, SharedWithMeList } from "@/components/caregiver-sharing";
 
 export const Route = createFileRoute("/account")({
   head: () => ({
@@ -47,6 +48,8 @@ function AccountPage() {
         <Button size="lg" variant="outline" className="min-h-14 gap-2 border-2 text-lg font-bold" onClick={() => supabase.auth.signOut()}>
           <LogOut className="size-6" /> Sign out
         </Button>
+        <SharedWithMeList userId={user.id} />
+        <CaregiverSharing userId={user.id} email={user.email ?? ""} />
         <HealthcarePortals userId={user.id} />
       </div>
     );

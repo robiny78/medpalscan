@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { Mic, Loader2, ShieldAlert, Siren, Stethoscope, HeartHandshake, HeartPulse, Phone } from "lucide-react";
+import { Mic, Loader2, ShieldAlert, Siren, Stethoscope, HeartHandshake, HeartPulse } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +19,7 @@ import { PreExistingConditions } from "@/components/pre-existing-conditions";
 import { ConditionCautions } from "@/components/condition-cautions";
 import { useConditionProfile } from "@/hooks/use-condition-profile";
 import { conditionLabel } from "@/lib/pre-existing-conditions";
+import { EmergencyCallButton, HealthReport } from "@/components/health-report";
 
 export const Route = createFileRoute("/symptoms")({
   head: () => ({
@@ -114,7 +115,7 @@ function SymptomsPage() {
 
   const speech = res
     ? [
-        res.urgency === "emergency" ? "This may be an emergency. Call 911 now." : "",
+        res.urgency === "emergency" ? "This may be an emergency. Call emergency services now." : "",
         res.summary,
         res.antibiotic_warning ?? "",
         res.condition_considerations?.length ? "Because of your illnesses: " + res.condition_considerations.join(". ") : "",
@@ -223,9 +224,7 @@ function SymptomsPage() {
               <p className="flex items-center gap-2 text-2xl font-bold">
                 <Siren className="size-8" /> This may be an emergency
               </p>
-              <a href="tel:911" className="mt-3 inline-flex min-h-14 items-center gap-2 rounded-xl bg-emergency-foreground px-5 text-xl font-bold text-emergency">
-                <Phone className="size-6" /> Call 911 now
-              </a>
+              <EmergencyCallButton className="mt-3" />
             </div>
           ) : res.urgency === "see_doctor" ? (
             <p className="flex items-center gap-2 rounded-2xl border-2 border-warning-foreground bg-warning/50 p-4 text-xl font-bold">
@@ -277,6 +276,14 @@ function SymptomsPage() {
             </div>
           </div>
         </section>
+      )}
+
+      {user ? (
+        <HealthReport userId={user.id} symptoms={picked} details={details} lastCheck={res} />
+      ) : (
+        <p className="rounded-xl bg-muted p-4 text-lg">
+          <Link to="/account" className="font-bold text-primary underline">Sign in</Link> to create a health report from your symptoms, daily log and medicines.
+        </p>
       )}
 
       <PreExistingConditions userId={user?.id ?? null} />

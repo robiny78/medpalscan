@@ -124,7 +124,7 @@ export function buildHealthReport(input: ReportInput): HealthReport {
   const stack = nsaidStack(active, conditions);
   if (stack) add("mention", stack.message, "I have more than one anti-inflammatory painkiller — which one, if any, should I use?");
   for (const d of cabinetDuplicates(active))
-    add("mention", `${d.meds.map(medName).join(" and ")} all contain ${d.ingredient}. Taking them together could mean a double dose.`, `${d.meds.map(medName).join(" and ")} both contain ${d.ingredient} — should I take only one?`);
+    add("mention", `${d.meds.map(medName).join(" and ")} ${d.meds.length === 2 ? "both" : "all"} contain ${d.ingredient}. Taking them together could mean a double dose.`, `${d.meds.map(medName).join(" and ")} contain the same ${d.ingredient} — should I take only one?`);
   const skipped = input.doses.filter((d) => d.status === "skipped" && input.week.includes(d.dose_date)).length;
   if (skipped >= SKIPPED_DOSES_MENTION)
     add("mention", `You skipped ${skipped} doses in the last 7 days. Do not take extra doses to catch up.`, `I skipped ${skipped} doses this week — is that a problem for my treatment?`);

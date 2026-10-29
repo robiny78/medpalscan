@@ -54,3 +54,14 @@ export async function undoDose(id: string) {
   const { error } = await supabase.from("dose_logs").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
+
+/** All dose records between two local dates (inclusive), for reports. */
+export async function listDoseLogsBetween(from: string, to: string): Promise<DoseLog[]> {
+  const { data, error } = await supabase
+    .from("dose_logs")
+    .select("id,medicine_id,slot,dose_date,status,recorded_at")
+    .gte("dose_date", from)
+    .lte("dose_date", to);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as DoseLog[];
+}

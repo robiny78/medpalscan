@@ -123,6 +123,8 @@ export function buildHealthReport(input: ReportInput): HealthReport {
     add("mention", `${medName(c.medicine)} contains ${c.ingredients.join(", ")}, which ${c.effect} with ${c.conditionLabel.toLowerCase()}.`, `Is ${medName(c.medicine)} safe with my ${c.conditionLabel.toLowerCase()}?`);
   const stack = nsaidStack(active, conditions);
   if (stack) add("mention", stack.message, "I have more than one anti-inflammatory painkiller — which one, if any, should I use?");
+  for (const d of cabinetDuplicates(active))
+    add("mention", `${d.meds.map(medName).join(" and ")} all contain ${d.ingredient}. Taking them together could mean a double dose.`, `${d.meds.map(medName).join(" and ")} both contain ${d.ingredient} — should I take only one?`);
   const skipped = input.doses.filter((d) => d.status === "skipped" && input.week.includes(d.dose_date)).length;
   if (skipped >= SKIPPED_DOSES_MENTION)
     add("mention", `You skipped ${skipped} doses in the last 7 days. Do not take extra doses to catch up.`, `I skipped ${skipped} doses this week — is that a problem for my treatment?`);
@@ -168,7 +170,7 @@ export function buildHealthReport(input: ReportInput): HealthReport {
       active.length ? `${active.length} in cabinet: ${active.map(medName).join(", ")}.` : "No medicines saved.",
       ...(input.doses.length ? [`Last 7 days: ${taken} doses taken, ${skipped} skipped.`] : []),
       ...(expired.length ? [`Expired — do not use, ask a pharmacist how to dispose: ${expired.map(medName).join(", ")}.`] : []),
-      ...(dupes.length ? [`Possible duplicate ingredients: ${dupes.length === 1 ? "1 pair" : `${dupes.length} pairs`}. See the warning above.`] : []),
+      ...dupes.map((d) => `Same ingredient (${d.ingredient}) in: ${d.meds.map(medName).join(", ")}.`),
     ],
   });
   const upcoming = sortAppointments(input.appointments, input.today).filter((a) => !isPastAppointment(a, input.today));

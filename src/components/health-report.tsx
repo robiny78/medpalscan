@@ -178,7 +178,7 @@ function ReportBody({ userId, symptoms, details, lastCheck }: Props) {
         </div>
       ))}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid gap-2 sm:flex sm:flex-wrap">
         <SpeakButton text={text} label="Read report aloud" />
         <Button type="button" variant="outline" size="lg" className="min-h-12 gap-2 border-2 text-base font-bold" onClick={share}>
           <Send className="size-5" aria-hidden /> Send to doctor or caregiver

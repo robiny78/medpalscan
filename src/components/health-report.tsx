@@ -42,6 +42,7 @@ const LEVEL_STYLE: Record<ReportLevel, string> = {
   mention: "border-2 border-primary bg-primary/10",
   monitor: "border-2 border-success bg-success/10",
 };
+const LEVEL_BADGE: Record<ReportLevel, string> = { urgent: "Urgent", see_doctor: "See a doctor", mention: "Mention", monitor: "Note" };
 const LEVEL_ICON = { urgent: Siren, see_doctor: Stethoscope, mention: ClipboardList, monitor: HeartHandshake } as const;
 
 type Props = { userId: string; symptoms: string[]; details: string; lastCheck: SymptomAnalysis | null };
@@ -161,7 +162,7 @@ function ReportBody({ userId, symptoms, details, lastCheck }: Props) {
               <li key={r.text} className={cn("flex gap-3 rounded-xl border-2 bg-background p-4 text-lg font-semibold", r.level === "urgent" || r.level === "see_doctor" ? "border-destructive" : "border-foreground/40")}>
                 <AlertTriangle className={cn("size-6 shrink-0", r.level === "urgent" || r.level === "see_doctor" ? "text-destructive" : "text-foreground")} aria-hidden />
                 <span>
-                  <span className="mr-2 inline-block rounded-md bg-muted px-2 text-base font-bold">{LEVEL_TEXT[r.level].title.split(" ").slice(0, 3).join(" ")}</span>
+                  <span className="mr-2 inline-block rounded-md bg-muted px-2 text-base font-bold">{LEVEL_BADGE[r.level]}</span>
                   {r.text}
                 </span>
               </li>

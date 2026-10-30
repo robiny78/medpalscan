@@ -213,6 +213,10 @@ function ScanPage() {
       )}
       {!loading && !failed && note && identified.length > 0 && <p className="rounded-xl bg-muted p-4 text-lg">{note}</p>}
 
+      {!loading && identified.length > 0 && (
+        <NewItemInteractionAlert newMeds={identified.map(({ m }) => m)} cabinet={cab.data ?? []} />
+      )}
+
       {!loading &&
         identified.map(({ m, i }) => (
           <ScanReview

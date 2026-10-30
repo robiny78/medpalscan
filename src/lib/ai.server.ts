@@ -41,8 +41,15 @@ function friendlyError(err: unknown): Error {
     return new Error("Too many requests right now. Please wait a minute and try again.");
   if ((status === 403 && /territory|region/i.test(detail)) || /prohibited.*territory/i.test(detail))
     return new Error("The photo reader isn't available from your current location right now. Please type the medicine name instead.");
+  if (/SERVICE_DISABLED|has not been used in project|is disabled/i.test(detail))
+    return new Error("The Gemini API is not enabled for this key. Please enable it in Google AI Studio / Google Cloud.");
+  if (/RESOURCE_EXHAUSTED|quota/i.test(detail))
+    return new Error("The Gemini key has run out of quota. Please check billing in Google AI Studio.");
   if (status === 403) return new Error("The AI service declined this request.");
   if (status === 401) return new Error("The photo reader is not configured correctly. Please contact the app owner.");
+  if (status === 404) return new Error("The AI model is not available for this key. Please contact the app owner.");
+  if (/AI is not configured/i.test(detail))
+    return new Error("AI is not set up on this site. Please add a Gemini API key and redeploy.");
   return new Error("The AI analysis could not be completed. Please try again or type the medicine name.");
 }
 
@@ -66,7 +73,31 @@ function createErrorCaptureFetch() {
 export async function aiJson<T>(system: string, messages: ModelMessage[], schema?: z.ZodType<T>): Promise<T> {
   // Self-hosted deployments (e.g. Vercel) set a Gemini key; Lovable hosting uses the built-in gateway.
   const route = selectAiRoute(process.env);
-  if (route.kind === "none") throw new Error("AI is not configured.");
+  if (route.kind === "none") throw friendlyError(new Error("AI is not configured."));
+  if (route.kind === "gemini") {
+    // Try the configured model, then fallbacks if Google says a model doesn't exist.
+    let lastErr: unknown;
+    for (const model of route.models) {
+      try {
+        return await aiJsonOnce<T>({ ...route, model }, system, messages, schema);
+      } catch (err) {
+        lastErr = err;
+        if (!(err instanceof ModelNotFound)) throw err;
+      }
+    }
+    throw friendlyError({ statusCode: 404, message: String((lastErr as Error)?.message ?? "") });
+  }
+  return aiJsonOnce<T>(route, system, messages, schema);
+}
+
+class ModelNotFound extends Error {}
+
+async function aiJsonOnce<T>(
+  route: Exclude<ReturnType<typeof selectAiRoute>, { kind: "none" }>,
+  system: string,
+  messages: ModelMessage[],
+  schema?: z.ZodType<T>,
+): Promise<T> {
   const instructions = `${system}\nAlways answer in JSON.`;
   const output = schema ? { output: Output.object({ schema }) } : {};
   let gw: { getGatewayError: () => GatewayError | undefined };
@@ -126,6 +157,7 @@ export async function aiJson<T>(system: string, messages: ModelMessage[], schema
   } catch (err) {
     console.error("AI call failed", err);
     const gatewayError = gw.getGatewayError();
+    if (gatewayError?.status === 404 && route.kind === "gemini") throw new ModelNotFound(gatewayError.body.slice(0, 300));
     if (gatewayError) throw friendlyError({ statusCode: gatewayError.status, responseBody: gatewayError.body });
     if (err instanceof Error && err.message === "The AI declined to analyse this.") throw err;
     throw friendlyError(err);

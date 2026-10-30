@@ -6,17 +6,30 @@
 type Env = Record<string, string | undefined>;
 
 export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+/** Tried in order when Google reports a model as not found. */
+export const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
 
 export type AiRoute =
-  | { kind: "gemini"; apiKey: string; model: string }
+  | { kind: "gemini"; apiKey: string; model: string; models: string[] }
   | { kind: "lovable"; apiKey: string }
   | { kind: "none" };
 
 const clean = (v: string | undefined) => (v ?? "").trim();
 
+const GEMINI_KEY_NAMES = [
+  "GOOGLE_GENERATIVE_AI_API_KEY",
+  "GEMINI_API_KEY",
+  "VITE_GOOGLE_GENERATIVE_AI_API_KEY",
+  "VITE_GEMINI_API_KEY",
+];
+
 export function selectAiRoute(env: Env): AiRoute {
-  const gemini = clean(env["GOOGLE_GENERATIVE_AI_API_KEY"]) || clean(env["GEMINI_API_KEY"]);
-  if (gemini) return { kind: "gemini", apiKey: gemini, model: clean(env["GEMINI_MODEL"]) || DEFAULT_GEMINI_MODEL };
+  const gemini = GEMINI_KEY_NAMES.map((k) => clean(env[k])).find(Boolean);
+  if (gemini) {
+    const model = clean(env["GEMINI_MODEL"]) || clean(env["VITE_GEMINI_MODEL"]) || DEFAULT_GEMINI_MODEL;
+    const models = [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)];
+    return { kind: "gemini", apiKey: gemini, model, models };
+  }
   const lovable = clean(env["LOVABLE_API_KEY"]);
   if (lovable) return { kind: "lovable", apiKey: lovable };
   return { kind: "none" };

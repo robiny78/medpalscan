@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Minus, Plus, Search, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertOctagon, Grid3x3, Minus, Pill, Plus, Search, Trash2 } from "lucide-react";
+import { InteractionMatrix } from "@/components/interaction-matrix";
+import { buildInteractionMatrix } from "@/lib/drug-interactions";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MedicineCard } from "@/components/medicine-card";
@@ -18,19 +20,40 @@ import { medName } from "@/lib/med-types";
 import { ConditionCautions } from "@/components/condition-cautions";
 import { useConditionProfile } from "@/hooks/use-condition-profile";
 
+type CabinetView = "interactions";
+
 export const Route = createFileRoute("/cabinet")({
+  validateSearch: (search: Record<string, unknown>): { view?: CabinetView } =>
+    search["view"] === "interactions" ? { view: "interactions" } : {},
   head: () => ({
     meta: [
-      { title: "MedPalScan — My Cabinet" },
-      { name: "description", content: "See your saved medicines and which ones have expired." },
-      { property: "og:title", content: "MedPalScan — My Cabinet" },
-      { property: "og:description", content: "Your saved medicines, with clear expiry status." },
+      { title: "MedPalScan — My Cabinet & Interactions" },
+      { name: "description", content: "See your saved medicines, which ones have expired, and a chart of medicine combinations to check." },
+      { property: "og:title", content: "MedPalScan — My Cabinet & Interactions" },
+      { property: "og:description", content: "Your saved medicines with expiry status and a drug-to-drug interaction chart." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
   component: CabinetPage,
 });
+
+function ViewSwitch({ view, flagged }: { view?: CabinetView | undefined; flagged: number }) {
+  const tab = (active: boolean) => cn("inline-flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-lg border-2 border-foreground/80 px-2 text-center text-lg font-bold leading-tight", active ? "bg-primary text-primary-foreground" : "bg-background");
+  return (
+    <nav aria-label="Cabinet sections" className="grid grid-cols-2 gap-2">
+      <Link to="/cabinet" search={{}} aria-current={!view ? "page" : undefined} className={tab(!view)}>
+        <Pill className="size-5 shrink-0" aria-hidden /> My medicines
+      </Link>
+      <Link to="/cabinet" search={{ view: "interactions" }} aria-current={view === "interactions" ? "page" : undefined} className={tab(view === "interactions")}>
+        <Grid3x3 className="size-5 shrink-0" aria-hidden /> Interactions
+        {flagged > 0 && (
+          <span className="rounded-full bg-destructive px-2 text-base text-destructive-foreground" aria-label={`${flagged} to check`}>{flagged}</span>
+        )}
+      </Link>
+    </nav>
+  );
+}
 
 const FILTERS = ["all", "valid", "expired"] as const;
 
@@ -68,6 +91,7 @@ function PillCounter({ id, count }: { id: string; count: number | null }) {
 }
 
 function CabinetPage() {
+  const { view } = Route.useSearch();
   const { user, loading } = useAuth();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [search, setSearch] = useState("");
@@ -76,6 +100,9 @@ function CabinetPage() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["medicines", user?.id], queryFn: listMedicines, enabled: !!user });
   const profile = useConditionProfile(user?.id);
+  // Always the whole cabinet: search and filters never narrow safety checks.
+  const matrix = useMemo(() => buildInteractionMatrix(q.data ?? []), [q.data]);
+  const flagged = matrix.pairs.length;
 
   if (loading) return <p className="text-xl">Loading…</p>;
   if (!user)
@@ -86,6 +113,20 @@ function CabinetPage() {
         <Button asChild size="lg" className="min-h-14 text-xl font-bold">
           <Link to="/account">Add my email</Link>
         </Button>
+      </div>
+    );
+
+  if (view === "interactions")
+    return (
+      <div className="space-y-5">
+        <section>
+          <h1 className="font-display text-4xl font-bold">Medicine combinations</h1>
+          <p className="mt-2 text-xl">Every medicine in your Cabinet checked against every other one, including TCM and Western.</p>
+        </section>
+        <ViewSwitch view={view} flagged={flagged} />
+        {q.isLoading && <p className="text-xl">Loading your medicines…</p>}
+        {q.error && <p className="text-xl text-destructive">{(q.error as Error).message}</p>}
+        {q.data && <InteractionMatrix meds={q.data} />}
       </div>
     );
 
@@ -103,6 +144,15 @@ function CabinetPage() {
   return (
     <div className="space-y-5">
       <h1 className="font-display text-4xl font-bold">My Cabinet</h1>
+      <ViewSwitch view={view} flagged={flagged} />
+      {flagged > 0 && (
+        <Link to="/cabinet" search={{ view: "interactions" }}
+          className={cn("flex items-center gap-3 rounded-xl border-2 p-4 text-lg font-bold",
+            matrix.counts.serious || matrix.counts.same ? "border-destructive bg-destructive/10 text-destructive" : "border-warning-foreground/60 bg-warning/30 text-warning-foreground")}>
+          <AlertOctagon className="size-7 shrink-0" aria-hidden />
+          <span>{flagged} medicine combination{flagged === 1 ? "" : "s"} to check. Tap to see the chart.</span>
+        </Link>
+      )}
       <ConditionCautions meds={q.data ?? []} conditions={profile.data?.conditions ?? []} />
       <div className="relative">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-6 -translate-y-1/2 text-muted-foreground" />

@@ -5,6 +5,7 @@ import { Camera, ImageUp, Search, Loader2, Lightbulb, ScanLine } from "lucide-re
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LiveViewfinder } from "@/components/live-viewfinder";
 import { ScanReview } from "@/components/scan-review";
+import { NewItemInteractionAlert } from "@/components/interaction-matrix";
 import { listMedicines } from "@/lib/cabinet";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -212,6 +213,10 @@ function ScanPage() {
         <p className="text-2xl font-bold">We found {identified.length} medicines in your photo</p>
       )}
       {!loading && !failed && note && identified.length > 0 && <p className="rounded-xl bg-muted p-4 text-lg">{note}</p>}
+
+      {!loading && identified.length > 0 && (
+        <NewItemInteractionAlert newMeds={identified.map(({ m }) => m)} cabinet={cab.data ?? []} />
+      )}
 
       {!loading &&
         identified.map(({ m, i }) => (

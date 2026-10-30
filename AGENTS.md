@@ -30,3 +30,4 @@
 - BMI uses saved height in `body_profiles` and the latest logged weight, classified client-side in `src/lib/bmi.ts` — never stored.
 - Caregiver sharing is view-only: owners manage `caregiver_shares`; caregivers have no RLS access to owner tables and read only via SECURITY DEFINER RPCs matched on verified email — limits them to chosen sections.
 - The Symptoms health report is deterministic rules in `src/lib/health-report.ts` over existing data and query keys, storing nothing — predictable, no AI credits, in sync with other tabs.
+- Drug-to-drug interaction chart is a deterministic pair-rule table in `src/lib/drug-interactions.ts` over the whole cabinet (Cabinet "Interactions" view, Scan pre-save alert), storing nothing; the AI interaction check stays a supplement — predictable, offline-fast, never narrowed by filters.

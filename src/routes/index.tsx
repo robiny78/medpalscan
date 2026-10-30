@@ -5,6 +5,7 @@ import { Camera, ImageUp, Search, Loader2, Lightbulb, ScanLine } from "lucide-re
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LiveViewfinder } from "@/components/live-viewfinder";
 import { ScanReview } from "@/components/scan-review";
+import { NewItemInteractionAlert } from "@/components/interaction-matrix";
 import { listMedicines } from "@/lib/cabinet";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

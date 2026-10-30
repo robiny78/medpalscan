@@ -1,7 +1,9 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { Output, streamText, type ModelMessage } from "ai";
 import type { z } from "zod";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createLovableAiGatewayRunIdFetch } from "./ai-run-id.server.ts";
+import { selectAiRoute } from "./hosting-config";
 
 const MODEL = "openai/gpt-6-astra";
 
@@ -68,12 +70,12 @@ export async function aiJson<T>(system: string, messages: ModelMessage[], schema
   const instructions = `${system}\nAlways answer in JSON.`;
   const output = schema ? { output: Output.object({ schema }) } : {};
   let gw: { getGatewayError: () => GatewayError | undefined };
-  let result;
+  let run: () => ReturnType<typeof streamText>;
   if (route.kind === "gemini") {
     const capture = createErrorCaptureFetch();
     gw = capture;
     const google = createGoogleGenerativeAI({ apiKey: route.apiKey, fetch: capture.fetch });
-    result = () =>
+    run = () =>
       streamText({
         model: google(route.model),
         instructions,
@@ -92,7 +94,7 @@ export async function aiJson<T>(system: string, messages: ModelMessage[], schema
       headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
       fetch: tracking.fetch,
     });
-    result = () =>
+    run = () =>
       streamText({
         model: provider.responses(MODEL),
         instructions,
@@ -114,8 +116,7 @@ export async function aiJson<T>(system: string, messages: ModelMessage[], schema
   let text: string;
   let finish: string | undefined;
   try {
-    const result_ = result();
-    const result = result_;
+    const result = run();
     text = await result.text;
     finish = await result.finishReason;
     const gatewayError = gw.getGatewayError();

@@ -15,9 +15,9 @@ export type AiRoute =
 const clean = (v: string | undefined) => (v ?? "").trim();
 
 export function selectAiRoute(env: Env): AiRoute {
-  const gemini = clean(env.GOOGLE_GENERATIVE_AI_API_KEY) || clean(env.GEMINI_API_KEY);
-  if (gemini) return { kind: "gemini", apiKey: gemini, model: clean(env.GEMINI_MODEL) || DEFAULT_GEMINI_MODEL };
-  const lovable = clean(env.LOVABLE_API_KEY);
+  const gemini = clean(env["GOOGLE_GENERATIVE_AI_API_KEY"]) || clean(env["GEMINI_API_KEY"]);
+  if (gemini) return { kind: "gemini", apiKey: gemini, model: clean(env["GEMINI_MODEL"]) || DEFAULT_GEMINI_MODEL };
+  const lovable = clean(env["LOVABLE_API_KEY"]);
   if (lovable) return { kind: "lovable", apiKey: lovable };
   return { kind: "none" };
 }
@@ -28,8 +28,8 @@ export type MapsRoute =
   | { kind: "none" };
 
 export function selectMapsRoute(env: Env): MapsRoute {
-  const mapsKey = clean(env.GOOGLE_MAPS_API_KEY);
+  const mapsKey = clean(env["GOOGLE_MAPS_API_KEY"]);
   if (!mapsKey) return { kind: "none" };
-  const lovableKey = clean(env.LOVABLE_API_KEY);
+  const lovableKey = clean(env["LOVABLE_API_KEY"]);
   return lovableKey ? { kind: "lovable", lovableKey, mapsKey } : { kind: "direct", mapsKey };
 }

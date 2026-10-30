@@ -157,6 +157,7 @@ async function aiJsonOnce<T>(
   } catch (err) {
     console.error("AI call failed", err);
     const gatewayError = gw.getGatewayError();
+    if (gatewayError?.status === 404 && route.kind === "gemini") throw new ModelNotFound(gatewayError.body.slice(0, 300));
     if (gatewayError) throw friendlyError({ statusCode: gatewayError.status, responseBody: gatewayError.body });
     if (err instanceof Error && err.message === "The AI declined to analyse this.") throw err;
     throw friendlyError(err);

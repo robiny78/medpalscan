@@ -11,10 +11,10 @@ describe("AI route selection", () => {
   });
 
   it("accepts GEMINI_API_KEY and a GEMINI_MODEL override", () => {
-    expect(selectAiRoute({ GEMINI_API_KEY: "g", GEMINI_MODEL: "gemini-3-flash-preview" })).toEqual({
+    expect(selectAiRoute({ GEMINI_API_KEY: "g", GEMINI_MODEL: "gemini-2.5-pro" })).toEqual({
       kind: "gemini",
       apiKey: "g",
-      model: "gemini-3-flash-preview",
+      model: "gemini-2.5-pro",
     });
   });
 

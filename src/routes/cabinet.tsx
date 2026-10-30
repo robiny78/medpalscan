@@ -39,9 +39,9 @@ export const Route = createFileRoute("/cabinet")({
 });
 
 function ViewSwitch({ view, flagged }: { view?: CabinetView | undefined; flagged: number }) {
-  const tab = (active: boolean) => cn("inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-lg border-2 border-foreground/80 px-3 text-lg font-bold", active ? "bg-primary text-primary-foreground" : "bg-background");
+  const tab = (active: boolean) => cn("inline-flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-lg border-2 border-foreground/80 px-2 text-center text-lg font-bold leading-tight", active ? "bg-primary text-primary-foreground" : "bg-background");
   return (
-    <nav aria-label="Cabinet sections" className="flex gap-2">
+    <nav aria-label="Cabinet sections" className="grid grid-cols-2 gap-2">
       <Link to="/cabinet" search={{}} aria-current={!view ? "page" : undefined} className={tab(!view)}>
         <Pill className="size-5 shrink-0" aria-hidden /> My medicines
       </Link>

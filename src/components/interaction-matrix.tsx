@@ -153,9 +153,11 @@ export function InteractionMatrix({ meds }: { meds: Medicine[] }) {
             <tbody>
               {shown.map(({ m: row, i }) => (
                 <tr key={i}>
-                  <th scope="row" className="sticky left-0 z-10 max-w-36 bg-card pr-2 text-left text-base font-bold">
-                    <span className="mr-1 inline-flex size-7 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground">{i + 1}</span>
-                    <span className="line-clamp-2 align-middle">{medName(row)}</span>
+                  <th scope="row" className="sticky left-0 z-10 w-36 max-w-36 bg-card pr-2 text-left text-base font-bold">
+                    <span className="flex items-center gap-1">
+                      <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground">{i + 1}</span>
+                      <span className="line-clamp-2 min-w-0 leading-tight">{medName(row)}</span>
+                    </span>
                   </th>
                   {shown.map(({ m: col, i: j }) => {
                     if (i === j) return <td key={j} aria-label="Same medicine" className="size-12 rounded-md bg-foreground/15" />;

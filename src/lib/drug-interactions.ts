@@ -58,7 +58,8 @@ const METHOTREXATE = g("methotrexate", ["methotrexate"]);
 const TRIMETHOPRIM = g("trimethoprim antibiotics", ["trimethoprim", "co-trimoxazole"]);
 const THYROID = g("thyroid medicine", ["levothyroxine", "thyroxine"]);
 const MINERAL_BINDERS = g("calcium, iron or antacids", [
-  "calcium carbonate", "calcium", "ferrous sulfate", "ferrous sulphate", "ferrous fumarate", "ferrous gluconate", "iron",
+  "calcium carbonate", "calcium citrate", "calcium acetate", "ferrous sulfate", "ferrous sulphate", "ferrous fumarate",
+  "ferrous gluconate", "iron polymaltose",
   "magnesium hydroxide", "magnesium trisilicate", "aluminium hydroxide", "aluminum hydroxide",
 ]);
 const QUINOLONE_TETRA = g("some antibiotics (quinolones or tetracyclines)", [
@@ -76,6 +77,7 @@ const OMEPRAZOLE = g("omeprazole or esomeprazole", ["omeprazole", "esomeprazole"
 const BLEED_HERBS = g("herbs that can thin the blood (ginkgo, danshen, dong quai)", [
   "ginkgo", "ginkgo biloba", "danshen", "dan shen", "salvia miltiorrhiza", "dong quai", "dang gui", "angelica sinensis",
 ]);
+const DROWSY = g("drowsy medicines", [...SEDATIVES.ingredients, ...DROWSY_ANTIHISTAMINES.ingredients]);
 const LICORICE = g("licorice root (gan cao)", ["licorice", "liquorice", "glycyrrhiza", "glycyrrhiza uralensis", "gan cao"]);
 const ST_JOHNS = g("St John's wort", ["st john's wort", "st johns wort", "hypericum", "hypericum perforatum"]);
 
@@ -113,7 +115,7 @@ export const INTERACTION_RULES: InteractionRule[] = [
   { id: "antiplatelet-herb", level: "caution", a: g("aspirin or anti-clot medicines", ["aspirin", ...ANTIPLATELETS.ingredients]), b: BLEED_HERBS, message: "These herbs can add to the blood-thinning effect." },
   { id: "licorice-diuretic", level: "caution", a: LICORICE, b: g("water pills or digoxin", [...DIURETICS.ingredients, "digoxin"]), message: "Licorice root can lower potassium and raise blood pressure." },
   { id: "two-nsaids", level: "caution", a: NSAIDS, b: NSAIDS, message: "Two different NSAIDs together add up the risk of stomach bleeding and kidney harm." },
-  { id: "two-sedating", level: "caution", a: g("drowsy medicines", [...SEDATIVES.ingredients, ...DROWSY_ANTIHISTAMINES.ingredients]), b: g("drowsy medicines", [...SEDATIVES.ingredients, ...DROWSY_ANTIHISTAMINES.ingredients]), message: "Two drowsy medicines together can cause confusion and falls." },
+  { id: "two-sedating", level: "caution", a: DROWSY, b: DROWSY, message: "Two drowsy medicines together can cause confusion and falls." },
 ];
 
 /** Normalized plus raw-lowercase ingredient strings, so salt words like "calcium" are still matchable. */

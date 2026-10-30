@@ -24,6 +24,17 @@ function createRunIdFetch() {
   return { fetch: fetchFn, getGatewayError: () => gatewayError };
 }
 
+function googleReason(body: string | undefined): string {
+  if (!body) return "";
+  try {
+    const j = JSON.parse(body.trim().replace(/^data:\s*/, ""));
+    const e = Array.isArray(j) ? j[0]?.error : j?.error;
+    return typeof e?.message === "string" ? e.message : "";
+  } catch {
+    return "";
+  }
+}
+
 function friendlyError(err: unknown): Error {
   // Walk the whole cause chain — the SDK often wraps gateway errors
   // (e.g. AI_NoOutputGeneratedError) and hides the real status inside.
@@ -158,9 +169,16 @@ async function aiJsonOnce<T>(
     console.error("AI call failed", err);
     const gatewayError = gw.getGatewayError();
     if (gatewayError?.status === 404 && route.kind === "gemini") throw new ModelNotFound(gatewayError.body.slice(0, 300));
-    if (gatewayError) throw friendlyError({ statusCode: gatewayError.status, responseBody: gatewayError.body });
     if (err instanceof Error && err.message === "The AI declined to analyse this.") throw err;
-    throw friendlyError(err);
+    const friendly = gatewayError
+      ? friendlyError({ statusCode: gatewayError.status, responseBody: gatewayError.body })
+      : friendlyError(err);
+    // Self-hosted (Gemini) only: show Google's own reason so the owner can fix setup.
+    if (route.kind === "gemini") {
+      const reason = googleReason(gatewayError?.body) || (err instanceof Error ? err.message : "");
+      if (reason) friendly.message += ` (Google says: ${reason.slice(0, 200)})`;
+    }
+    throw friendly;
   }
   if (!text?.trim()) {
     throw new Error(finish === "content-filter" ? "The AI declined to analyse this." : "No analysis was returned.");

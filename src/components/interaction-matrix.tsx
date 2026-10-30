@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { AlertOctagon, CopyPlus, Minus, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SpeakButton } from "@/components/speak-button";
@@ -65,7 +65,6 @@ function PairCard({ pair, selected }: { pair: FlaggedPair; selected: boolean }) 
 export function InteractionMatrix({ meds }: { meds: Medicine[] }) {
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const listRef = useRef<HTMLOListElement>(null);
   const matrix = useMemo(() => buildInteractionMatrix(meds), [meds]);
 
   if (meds.length < 2)
@@ -158,7 +157,7 @@ export function InteractionMatrix({ meds }: { meds: Medicine[] }) {
                     <span className="mr-1 inline-flex size-7 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground">{i + 1}</span>
                     <span className="line-clamp-2 align-middle">{medName(row)}</span>
                   </th>
-                  {shown.map(({ m: col, j }) => {
+                  {shown.map(({ m: col, i: j }) => {
                     if (i === j) return <td key={j} aria-label="Same medicine" className="size-12 rounded-md bg-foreground/15" />;
                     const flags = matrix.cells[i]![j]!;
                     const kind = flags[0]?.kind ?? "none";
@@ -188,7 +187,7 @@ export function InteractionMatrix({ meds }: { meds: Medicine[] }) {
       {total > 0 && (
         <section aria-labelledby="pairs-title" className="space-y-3">
           <h2 id="pairs-title" className="text-2xl font-bold">Combinations to check</h2>
-          <ol ref={listRef} className="space-y-3">
+          <ol className="space-y-3">
             {matrix.pairs.map((p) => (
               <PairCard key={`${p.aIndex}-${p.bIndex}`} pair={p} selected={selected === `pair-${p.aIndex}-${p.bIndex}`} />
             ))}

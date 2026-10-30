@@ -105,7 +105,7 @@ export const INTERACTION_RULES: InteractionRule[] = [
   { id: "ssri-bleed", level: "caution", a: ANTIDEPRESSANTS, b: g("NSAIDs, aspirin or blood thinners", [...NSAIDS.ingredients, "aspirin", ...ANTICOAGULANTS.ingredients, ...ANTIPLATELETS.ingredients]), message: "Together they raise the risk of bleeding, especially in the stomach." },
   { id: "nsaid-bp", level: "caution", a: NSAIDS, b: g("blood pressure medicines or water pills", [...ACE_ARB.ingredients, ...DIURETICS.ingredients]), message: "NSAIDs can strain the kidneys and make blood pressure medicines work less well." },
   { id: "acearb-potassium", level: "caution", a: ACE_ARB, b: POTASSIUM_RAISERS, message: "Together they can raise potassium in the blood too much." },
-  { id: "opioid-antihistamine", level: "caution", a: g("opioids or sleeping pills", [...OPIOIDS.ingredients, ...SEDATIVES.ingredients]), b: DROWSY_ANTIHISTAMINES, message: "Together they can cause strong drowsiness, confusion and falls." },
+  { id: "opioid-antihistamine", level: "caution", a: OPIOIDS, b: DROWSY_ANTIHISTAMINES, message: "Together they can cause strong drowsiness, confusion and falls." },
   { id: "thyroid-minerals", level: "caution", a: THYROID, b: MINERAL_BINDERS, message: "These can stop thyroid medicine being absorbed. They are usually taken at least 4 hours apart." },
   { id: "antibiotic-minerals", level: "caution", a: QUINOLONE_TETRA, b: MINERAL_BINDERS, message: "These can stop the antibiotic being absorbed. They are usually taken a few hours apart." },
   { id: "beta-ccb", level: "caution", a: RATE_BETA, b: RATE_CCB, message: "Together they can slow the heart too much." },

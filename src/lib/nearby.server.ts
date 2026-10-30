@@ -1,3 +1,4 @@
+import { selectMapsRoute } from "./hosting-config";
 import { CARE_KINDS, SEARCH_RADIUS_M, normalizePlaces, type CareKind, type LatLng, type NearbyPlace, type RawPlace } from "./nearby-care";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_maps";
@@ -17,11 +18,26 @@ const FIELD_MASK = [
   "places.regularOpeningHours.weekdayDescriptions",
 ].join(",");
 
-function credentials() {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const mapsKey = process.env["GOOGLE_MAPS_API_KEY"];
-  if (!lovableKey || !mapsKey) throw new Error("The nearby search service is not set up yet.");
-  return { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": mapsKey };
+/**
+ * Lovable hosting goes through the Google Maps connector; self-hosting (e.g. Vercel)
+ * without LOVABLE_API_KEY calls Google directly with GOOGLE_MAPS_API_KEY.
+ */
+function mapsTarget() {
+  const route = selectMapsRoute(process.env);
+  if (route.kind === "none") throw new Error("The nearby search service is not set up yet.");
+  if (route.kind === "lovable") {
+    return {
+      placesUrl: `${GATEWAY_URL}/places/v1/places:searchText`,
+      geocodeUrl: `${GATEWAY_URL}/maps/api/geocode/json`,
+      headers: { Authorization: `Bearer ${route.lovableKey}`, "X-Connection-Api-Key": route.mapsKey } as Record<string, string>,
+    };
+  }
+  return {
+    placesUrl: "https://places.googleapis.com/v1/places:searchText",
+    geocodeUrl: "https://maps.googleapis.com/maps/api/geocode/json",
+    headers: { "X-Goog-Api-Key": route.mapsKey } as Record<string, string>,
+    geocodeKey: route.mapsKey,
+  };
 }
 
 async function failure(response: Response): Promise<never> {
@@ -38,9 +54,10 @@ async function failure(response: Response): Promise<never> {
 
 export async function searchNearbyCare(kind: CareKind, origin: LatLng): Promise<NearbyPlace[]> {
   const config = CARE_KINDS.find((k) => k.id === kind)!;
-  const response = await fetch(`${GATEWAY_URL}/places/v1/places:searchText`, {
+  const target = mapsTarget();
+  const response = await fetch(target.placesUrl, {
     method: "POST",
-    headers: { ...credentials(), "Content-Type": "application/json", "X-Goog-FieldMask": FIELD_MASK },
+    headers: { ...target.headers, "Content-Type": "application/json", "X-Goog-FieldMask": FIELD_MASK },
     body: JSON.stringify({
       textQuery: config.query,
       ...(config.includedType ? { includedType: config.includedType } : {}),
@@ -57,7 +74,9 @@ export async function searchNearbyCare(kind: CareKind, origin: LatLng): Promise<
 
 export async function geocodeArea(area: string): Promise<{ origin: LatLng; label: string } | null> {
   const params = new URLSearchParams({ address: area, region: "sg", language: "en" });
-  const response = await fetch(`${GATEWAY_URL}/maps/api/geocode/json?${params}`, { headers: credentials() });
+  const target = mapsTarget();
+  if (target.geocodeKey) params.set("key", target.geocodeKey);
+  const response = await fetch(`${target.geocodeUrl}?${params}`, { headers: target.headers });
   if (!response.ok) return failure(response);
   const data = (await response.json()) as {
     status?: string;

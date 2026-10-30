@@ -46,8 +46,9 @@ describe("Drug-to-drug interaction matrix", () => {
   });
 
   it("checks newly scanned medicines against each other and the cabinet, skipping the saved copy of itself", () => {
-    const nurofen = med("Nurofen", ["ibuprofen"], { id: undefined });
-    const sertraline = med("Zoloft", ["sertraline"], { id: undefined });
+    const fresh = (m: Medicine): Medicine => { const { id: _id, ...rest } = m; return rest; };
+    const nurofen = fresh(med("Nurofen", ["ibuprofen"]));
+    const sertraline = fresh(med("Zoloft", ["sertraline"]));
     const cabinet = [med("Warfarin", ["warfarin"]), med("Nurofen", ["ibuprofen"])];
     const found = newItemInteractions([nurofen, sertraline], cabinet);
     expect(found.map((f) => [f.newMed.brand_name, f.other.brand_name, f.flags[0]!.ruleId])).toEqual([

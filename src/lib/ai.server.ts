@@ -44,37 +44,78 @@ function friendlyError(err: unknown): Error {
   return new Error("The AI analysis could not be completed. Please try again or type the medicine name.");
 }
 
+/** Captures a direct Google API error body so it can be mapped to a friendly message. */
+function createErrorCaptureFetch() {
+  let apiError: GatewayError | undefined;
+  const fetchFn = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const res = await fetch(input, init);
+    if (!res.ok) {
+      const body = await res.clone().text().catch(() => "");
+      // Google reports a bad key as 400 API_KEY_INVALID; treat it as 401.
+      const status = res.status === 400 && /API_KEY_INVALID|API key not valid/i.test(body) ? 401 : res.status;
+      apiError = { status, body };
+    }
+    return res;
+  };
+  return { fetch: fetchFn, getGatewayError: () => apiError };
+}
+
 /** Streams an AI call and returns parsed JSON from the final text. */
 export async function aiJson<T>(system: string, messages: ModelMessage[], schema?: z.ZodType<T>): Promise<T> {
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) throw new Error("AI is not configured.");
-  const gw = createRunIdFetch();
-  const provider = createOpenAI({
-    baseURL: "https://ai.gateway.lovable.dev/v1",
-    apiKey,
-    headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-    fetch: gw.fetch,
-  });
+  // Self-hosted deployments (e.g. Vercel) set a Gemini key; Lovable hosting uses the built-in gateway.
+  const route = selectAiRoute(process.env);
+  if (route.kind === "none") throw new Error("AI is not configured.");
+  const instructions = `${system}\nAlways answer in JSON.`;
+  const output = schema ? { output: Output.object({ schema }) } : {};
+  let gw: { getGatewayError: () => GatewayError | undefined };
+  let result;
+  if (route.kind === "gemini") {
+    const capture = createErrorCaptureFetch();
+    gw = capture;
+    const google = createGoogleGenerativeAI({ apiKey: route.apiKey, fetch: capture.fetch });
+    result = () =>
+      streamText({
+        model: google(route.model),
+        instructions,
+        messages,
+        ...output,
+        maxOutputTokens: 4000,
+        maxRetries: 0,
+      });
+  } else {
+    const apiKey = route.apiKey;
+    const tracking = createRunIdFetch();
+    gw = tracking;
+    const provider = createOpenAI({
+      baseURL: "https://ai.gateway.lovable.dev/v1",
+      apiKey,
+      headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+      fetch: tracking.fetch,
+    });
+    result = () =>
+      streamText({
+        model: provider.responses(MODEL),
+        instructions,
+        messages,
+        ...output,
+        maxOutputTokens: 4000,
+        maxRetries: 0,
+        providerOptions: {
+          openai: {
+            store: false,
+            forceReasoning: true,
+            reasoningEffort: "low",
+            reasoningSummary: "auto",
+            include: ["reasoning.encrypted_content"],
+          },
+        },
+      });
+  }
   let text: string;
   let finish: string | undefined;
   try {
-    const result = streamText({
-      model: provider.responses(MODEL),
-      instructions: `${system}\nAlways answer in JSON.`,
-      messages,
-      ...(schema ? { output: Output.object({ schema }) } : {}),
-      maxOutputTokens: 4000,
-      maxRetries: 0,
-      providerOptions: {
-        openai: {
-          store: false,
-          forceReasoning: true,
-          reasoningEffort: "low",
-          reasoningSummary: "auto",
-          include: ["reasoning.encrypted_content"],
-        },
-      },
-    });
+    const result_ = result();
+    const result = result_;
     text = await result.text;
     finish = await result.finishReason;
     const gatewayError = gw.getGatewayError();

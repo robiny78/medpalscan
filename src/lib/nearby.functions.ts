@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CARE_KIND_IDS, type LatLng, type NearbyPlace } from "./nearby-care";
+import { CARE_FILTER_IDS, type LatLng, type NearbyPlace } from "./nearby-care";
 import { geocodeArea, searchNearbyCare } from "./nearby.server";
 
 const originSchema = z.object({
@@ -12,7 +12,7 @@ const originSchema = z.object({
 // Coordinates are used for this one search only and never stored.
 export const findNearbyCare = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ kind: z.enum(CARE_KIND_IDS), origin: originSchema }).parse(input))
+  .inputValidator((input) => z.object({ kind: z.enum(CARE_FILTER_IDS), origin: originSchema }).parse(input))
   .handler(async ({ data }): Promise<{ places: NearbyPlace[]; error: string | null }> => {
     try {
       return { places: await searchNearbyCare(data.kind, data.origin), error: null };

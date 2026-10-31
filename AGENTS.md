@@ -20,7 +20,7 @@
 - Today membership derives from nonempty `time_slots`; clearing Today only clears slots — Cabinet records survive.
 - All photo entry points share `scan-image.ts` and a schema-validated scanner response — readable labels, no malformed results posing as unidentified.
 - Instant symptom matching is a conservative client-side ingredient allowlist over valid, in-cabinet medicines, showing saved directions only and checking duplicates across the whole active cabinet — no AI latency or invented doses.
-- Nearby care search runs only via authenticated server functions in `src/lib/nearby.functions.ts`, one bounded search per tap, filtered/sorted in `src/lib/nearby-care.ts`; coordinates never stored — limits paid usage and location data.
+- Nearby care search runs only via authenticated server functions in `src/lib/nearby.functions.ts`, one bounded search per type per tap ("All" runs the four type searches in parallel and merges, deduped by place), filtered/sorted in `src/lib/nearby-care.ts`; coordinates never stored — limits paid usage and location data.
 - Dose check-off rows in `dose_logs`: one per user, medicine, slot and local date; Taken/Skip replace each other, Undo deletes — auditable, never suggests catch-up doses.
 - Medicine look details are user-entered `medicines` columns; photos live in the private `medicine-photos` bucket under the owner's folder, shown via short-lived signed URLs and deleted on replace/remove/medicine delete — private, no orphans.
 - Health log: `health_logs`, one user row per local date; each tap upserts only its field; 7-day trend and prompts computed in `src/lib/health-log.ts` — one-tap, non-diagnostic.

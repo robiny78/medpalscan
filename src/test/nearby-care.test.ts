@@ -69,4 +69,12 @@ describe("nearby care results", () => {
     const out = mergeAllKinds({ clinic: many("clinic", "c"), tcm: many("tcm", "t"), hospital: [], polyclinic: [{ ...many("clinic", "x")[0]!, kind: "polyclinic" }] });
     expect(out).toHaveLength(MAX_ALL_RESULTS);
   });
+  it("All keeps the nearest three hospitals even when many clinics are closer", () => {
+    const clinics = normalizePlaces(Array.from({ length: 10 }, (_, i) => place(`c${i}`, `Medical Clinic ${i}`, 1.3343 + i * 0.0005)), "clinic", origin);
+    const tcm = normalizePlaces(Array.from({ length: 10 }, (_, i) => place(`t${i}`, `TCM Clinic ${i}`, 1.3343 + i * 0.0005)), "tcm", origin);
+    const hospitals = normalizePlaces(Array.from({ length: 4 }, (_, i) => place(`h${i}`, `General Hospital ${i}`, 1.36 + i * 0.001, { primaryType: "hospital", types: ["hospital", "health"] })), "hospital", origin);
+    const out = mergeAllKinds({ clinic: clinics, tcm, hospital: hospitals, polyclinic: [] });
+    expect(out).toHaveLength(MAX_ALL_RESULTS);
+    expect(out.filter((p) => p.kind === "hospital").map((p) => p.id)).toEqual(["h0", "h1", "h2"]);
+  });
 });

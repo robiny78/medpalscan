@@ -138,7 +138,10 @@ export function normalizePlaces(raw: RawPlace[], kind: CareKind, origin: LatLng)
   return out.sort((a, b) => a.distanceMeters - b.distanceMeters).slice(0, MAX_RESULTS);
 }
 
-/** Merge per-type lists for "All": one entry per place, nearest first. */
+/** Each type keeps its nearest few places in "All", so close clinics never crowd out hospitals. */
+export const ALL_PER_KIND_MIN = 3;
+
+/** Merge per-type lists for "All": one entry per place, nearest first, every type represented. */
 export function mergeAllKinds(lists: Partial<Record<CareKind, NearbyPlace[]>>): NearbyPlace[] {
   const byId = new Map<string, NearbyPlace>();
   for (const kind of KIND_PRIORITY) {
@@ -146,7 +149,16 @@ export function mergeAllKinds(lists: Partial<Record<CareKind, NearbyPlace[]>>): 
       if (!byId.has(place.id)) byId.set(place.id, place);
     }
   }
-  return [...byId.values()].sort((a, b) => a.distanceMeters - b.distanceMeters).slice(0, MAX_ALL_RESULTS);
+  const nearest = [...byId.values()].sort((a, b) => a.distanceMeters - b.distanceMeters);
+  const picked = new Set<string>();
+  for (const kind of KIND_PRIORITY) {
+    nearest.filter((p) => p.kind === kind).slice(0, ALL_PER_KIND_MIN).forEach((p) => picked.add(p.id));
+  }
+  for (const p of nearest) {
+    if (picked.size >= MAX_ALL_RESULTS) break;
+    picked.add(p.id);
+  }
+  return nearest.filter((p) => picked.has(p.id));
 }
 
 export function careKindLabel(kind: CareKind): string {

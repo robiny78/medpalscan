@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDistance, normalizePlaces, todayHours, MAX_RESULTS, type RawPlace } from "@/lib/nearby-care";
+import { formatDistance, mergeAllKinds, normalizePlaces, todayHours, MAX_ALL_RESULTS, MAX_RESULTS, type RawPlace } from "@/lib/nearby-care";
 
 const origin = { latitude: 1.3343, longitude: 103.8563 };
 const place = (id: string, name: string, lat: number, extra: Partial<RawPlace> = {}): RawPlace => ({
@@ -51,5 +51,22 @@ describe("nearby care results", () => {
   it("formats distances in metres and kilometres", () => {
     expect(formatDistance(347)).toBe("350 m");
     expect(formatDistance(2001)).toBe("2.0 km");
+  });
+  it("All merges every type nearest first and lists a place once", () => {
+    const hospital = place("h", "Tan Tock Seng Hospital", 1.34, { primaryType: "general_hospital", types: ["general_hospital", "hospital", "health"] });
+    const out = mergeAllKinds({
+      hospital: normalizePlaces([hospital], "hospital", origin),
+      clinic: normalizePlaces([place("g", "Family Medical Clinic", 1.336), { ...hospital, displayName: { text: "TTSH Clinic" } }], "clinic", origin),
+      tcm: normalizePlaces([place("t", "Ma Kuang TCM Clinic", 1.335)], "tcm", origin),
+      polyclinic: normalizePlaces([place("p", "Toa Payoh Polyclinic", 1.3345)], "polyclinic", origin),
+    });
+    expect(out.map((p) => p.id)).toEqual(["p", "t", "g", "h"]);
+    expect(out.map((p) => p.kind)).toEqual(["polyclinic", "tcm", "clinic", "hospital"]);
+  });
+  it("All returns at most twenty places", () => {
+    const many = (kind: "clinic" | "tcm", prefix: string) =>
+      normalizePlaces(Array.from({ length: 10 }, (_, i) => place(`${prefix}${i}`, `${prefix === "t" ? "TCM" : "Medical"} Clinic ${i}`, 1.3343 + i * 0.001)), kind, origin);
+    const out = mergeAllKinds({ clinic: many("clinic", "c"), tcm: many("tcm", "t"), hospital: [], polyclinic: [{ ...many("clinic", "x")[0]!, kind: "polyclinic" }] });
+    expect(out).toHaveLength(MAX_ALL_RESULTS);
   });
 });

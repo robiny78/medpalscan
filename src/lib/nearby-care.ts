@@ -10,14 +10,23 @@ export const CARE_KINDS = [
 export type CareKind = (typeof CARE_KINDS)[number]["id"];
 export const CARE_KIND_IDS = CARE_KINDS.map((k) => k.id) as [CareKind, ...CareKind[]];
 
+/** "all" runs every care type at once and merges the lists. */
+export type CareFilter = CareKind | "all";
+export const CARE_FILTER_IDS = ["all", ...CARE_KIND_IDS] as [CareFilter, ...CareFilter[]];
+export const ALL_CARE = { id: "all", label: "All", phrase: "medical places", query: "", includedType: null } as const;
+/** When one place appears under several types, the more specific type wins. */
+const KIND_PRIORITY: CareKind[] = ["hospital", "polyclinic", "tcm", "clinic"];
+
 export const SEARCH_RADIUS_M = 5000;
 export const MAX_DISTANCE_M = 10000;
 export const MAX_RESULTS = 10;
+export const MAX_ALL_RESULTS = 20;
 
 export type LatLng = { latitude: number; longitude: number };
 
 export type NearbyPlace = {
   id: string;
+  kind: CareKind;
   name: string;
   address: string | null;
   phone: string | null;
@@ -115,6 +124,7 @@ export function normalizePlaces(raw: RawPlace[], kind: CareKind, origin: LatLng)
     const openNow = p.currentOpeningHours?.openNow ?? p.regularOpeningHours?.openNow;
     out.push({
       id: p.id,
+      kind,
       name,
       address: p.formattedAddress?.trim() || null,
       phone: p.nationalPhoneNumber ?? p.internationalPhoneNumber ?? null,
@@ -126,4 +136,20 @@ export function normalizePlaces(raw: RawPlace[], kind: CareKind, origin: LatLng)
     });
   }
   return out.sort((a, b) => a.distanceMeters - b.distanceMeters).slice(0, MAX_RESULTS);
+}
+
+/** Merge per-type lists for "All": one entry per place, nearest first. */
+export function mergeAllKinds(lists: Partial<Record<CareKind, NearbyPlace[]>>): NearbyPlace[] {
+  const byId = new Map<string, NearbyPlace>();
+  for (const kind of KIND_PRIORITY) {
+    for (const place of lists[kind] ?? []) {
+      if (!byId.has(place.id)) byId.set(place.id, place);
+    }
+  }
+  return [...byId.values()].sort((a, b) => a.distanceMeters - b.distanceMeters).slice(0, MAX_ALL_RESULTS);
+}
+
+export function careKindLabel(kind: CareKind): string {
+  const label = CARE_KINDS.find((k) => k.id === kind)!.label;
+  return label.replace(/s$/, "");
 }

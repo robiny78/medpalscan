@@ -2,13 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Building2, Clock, ExternalLink, Hospital, Leaf, LoaderCircle, LocateFixed, MapPin, Navigation, Phone, Search, Stethoscope } from "lucide-react";
+import { Building2, Clock, LayoutGrid, ExternalLink, Hospital, Leaf, LoaderCircle, LocateFixed, MapPin, Navigation, Phone, Search, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SpeakButton } from "@/components/speak-button";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
-import { CARE_KINDS, formatDistance, todayHours, type CareKind, type LatLng, type NearbyPlace } from "@/lib/nearby-care";
+import { ALL_CARE, CARE_KINDS, careKindLabel, formatDistance, todayHours, type CareFilter, type CareKind, type LatLng, type NearbyPlace } from "@/lib/nearby-care";
 import { findNearbyCare, lookUpArea } from "@/lib/nearby.functions";
 
 export const Route = createFileRoute("/nearby")({
@@ -37,7 +37,7 @@ type Origin = { point: LatLng; label: string };
 function NearbyPage() {
   const { user, loading } = useAuth();
   const [origin, setOrigin] = useState<Origin | null>(null);
-  const [kind, setKind] = useState<CareKind>("clinic");
+  const [kind, setKind] = useState<CareFilter>("clinic");
 
   if (loading) return <p className="text-xl">Loading…</p>;
 
@@ -61,8 +61,8 @@ function NearbyPage() {
           <LocationPicker origin={origin} onOrigin={setOrigin} />
 
           <div role="group" aria-label="Type of care" className="grid grid-cols-2 gap-3">
-            {CARE_KINDS.map((k) => {
-              const Icon = KIND_ICONS[k.id];
+            {[ALL_CARE, ...CARE_KINDS].map((k) => {
+              const Icon = k.id === "all" ? LayoutGrid : KIND_ICONS[k.id];
               const active = kind === k.id;
               return (
                 <Button
@@ -72,11 +72,12 @@ function NearbyPage() {
                   aria-pressed={active}
                   onClick={() => setKind(k.id)}
                   className={cn(
+                    k.id === "all" && "col-span-2",
                     "min-h-16 justify-start gap-3 whitespace-normal border-2 px-3 text-left text-lg font-bold [&_svg]:size-7",
                     active ? "hover:bg-primary hover:text-primary-foreground" : "text-foreground",
                   )}
                 >
-                  <Icon className="size-7 shrink-0" aria-hidden /> {k.label}
+                  <Icon className="size-7 shrink-0" aria-hidden /> {k.id === "all" ? "All nearby care" : k.label}
                 </Button>
               );
             })}
@@ -182,9 +183,9 @@ function LocationPicker({ origin, onOrigin }: { origin: Origin | null; onOrigin:
   );
 }
 
-function Results({ origin, kind }: { origin: Origin; kind: CareKind }) {
+function Results({ origin, kind }: { origin: Origin; kind: CareFilter }) {
   const find = useServerFn(findNearbyCare);
-  const { label, phrase } = CARE_KINDS.find((k) => k.id === kind)!;
+  const { label, phrase } = kind === "all" ? ALL_CARE : CARE_KINDS.find((k) => k.id === kind)!;
   const q = useQuery({
     // Round to ~100 m so small GPS jitter reuses the same results.
     queryKey: ["nearby-care", kind, origin.point.latitude.toFixed(3), origin.point.longitude.toFixed(3)],
@@ -219,14 +220,15 @@ function Results({ origin, kind }: { origin: Origin; kind: CareKind }) {
       <p className="text-base">Distance is a straight line, not the walking or driving route. Opening hours come from Google Maps — call ahead to confirm, especially on public holidays.</p>
       <ul className="space-y-4">
         {places.map((p) => (
-          <PlaceCard key={p.id} place={p} />
+          <PlaceCard key={p.id} place={p} showKind={kind === "all"} />
         ))}
       </ul>
     </section>
   );
 }
 
-function PlaceCard({ place }: { place: NearbyPlace }) {
+function PlaceCard({ place, showKind }: { place: NearbyPlace; showKind: boolean }) {
+  const KindIcon = KIND_ICONS[place.kind];
   const today = todayHours(place.hours);
   const status =
     place.openNow === true ? { text: "Open now", cls: "border-success bg-success/15" } :
@@ -234,6 +236,7 @@ function PlaceCard({ place }: { place: NearbyPlace }) {
     { text: "Hours unknown", cls: "border-foreground/50 bg-muted" };
   const spoken = [
     place.name,
+    ...(showKind ? [careKindLabel(place.kind)] : []),
     `${formatDistance(place.distanceMeters)} away`,
     status.text,
     today ?? "Opening hours are not listed.",
@@ -244,6 +247,11 @@ function PlaceCard({ place }: { place: NearbyPlace }) {
     <li className="space-y-3 rounded-2xl border-2 border-foreground/80 bg-card p-5">
       <h3 className="break-words text-2xl font-bold">{place.name}</h3>
       <div className="flex flex-wrap items-center gap-2 text-lg">
+        {showKind && (
+          <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-foreground/70 bg-muted px-3 py-1 font-bold">
+            <KindIcon className="size-5" aria-hidden /> {careKindLabel(place.kind)}
+          </span>
+        )}
         <span className="rounded-lg border-2 border-primary bg-primary px-3 py-1 font-bold text-primary-foreground">{formatDistance(place.distanceMeters)} away</span>
         <span className={cn("rounded-lg border-2 px-3 py-1 font-bold", status.cls)}>{status.text}</span>
       </div>

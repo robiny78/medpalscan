@@ -1,5 +1,5 @@
 import { selectMapsRoute } from "./hosting-config";
-import { CARE_KINDS, SEARCH_RADIUS_M, normalizePlaces, type CareKind, type LatLng, type NearbyPlace, type RawPlace } from "./nearby-care";
+import { CARE_KINDS, SEARCH_RADIUS_M, mergeAllKinds, normalizePlaces, type CareFilter, type CareKind, type LatLng, type NearbyPlace, type RawPlace } from "./nearby-care";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/google_maps";
 
@@ -52,7 +52,16 @@ async function failure(response: Response): Promise<never> {
   throw new Error("The nearby search is not available right now. Please try again shortly.");
 }
 
-export async function searchNearbyCare(kind: CareKind, origin: LatLng): Promise<NearbyPlace[]> {
+/** "All" runs the four type searches together (4 paid requests) and merges them. */
+export async function searchNearbyCare(filter: CareFilter, origin: LatLng): Promise<NearbyPlace[]> {
+  if (filter !== "all") return searchOneKind(filter, origin);
+  const results = await Promise.allSettled(CARE_KINDS.map((k) => searchOneKind(k.id, origin)));
+  const ok = results.flatMap((r, i) => (r.status === "fulfilled" ? [[CARE_KINDS[i]!.id, r.value] as const] : []));
+  if (!ok.length) throw (results[0] as PromiseRejectedResult).reason;
+  return mergeAllKinds(Object.fromEntries(ok));
+}
+
+async function searchOneKind(kind: CareKind, origin: LatLng): Promise<NearbyPlace[]> {
   const config = CARE_KINDS.find((k) => k.id === kind)!;
   const target = mapsTarget();
   const response = await fetch(target.placesUrl, {

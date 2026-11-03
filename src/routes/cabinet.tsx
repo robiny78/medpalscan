@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { AlertOctagon, Grid3x3, Minus, Pill, Plus, Search, Trash2 } from "lucide-react";
+import { AlertOctagon, Check, Grid3x3, Minus, Pencil, Pill, Plus, Search, Trash2, X } from "lucide-react";
 import { InteractionMatrix } from "@/components/interaction-matrix";
 import { buildInteractionMatrix } from "@/lib/drug-interactions";
 import { toast } from "sonner";
@@ -97,6 +97,7 @@ function CabinetPage() {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [categorySaving, setCategorySaving] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["medicines", user?.id], queryFn: listMedicines, enabled: !!user });
   const profile = useConditionProfile(user?.id);
@@ -211,28 +212,31 @@ function CabinetPage() {
               actions={
                 <Button
                   size="lg"
-                  variant="outline"
-                  className="min-h-12 gap-2 border-2 text-base font-bold"
-                  onClick={async () => {
+                  className="min-h-12 gap-2 text-base font-bold"
+                  aria-expanded={editing === m.id}
+                  onClick={() => setEditing(editing === m.id ? null : (m.id ?? null))}
+                >
+                  {editing === m.id ? <X className="size-5" /> : <Pencil className="size-5" />}
+                  {editing === m.id ? "Close editing" : "Edit details"}
+                </Button>
+              }
+            />
+            {m.id && editing === m.id && (
+              <section aria-label={`Edit ${medName(m)}`} className="mt-2 space-y-4 rounded-2xl border-2 border-primary bg-card p-4">
+                <div>
+                  <p className="mb-2 text-lg font-bold">Today's schedule</p>
+                  <SlotPicker value={m.time_slots ?? []} onChange={async (slots) => {
                     if (!m.id) return;
-                    if (!confirm("Remove this medicine from your cabinet?")) return;
                     try {
-                      await deleteMedicine(m.id, m.photo_path);
+                      await updateSlots(m.id, slots);
                       qc.invalidateQueries({ queryKey: ["medicines"] });
                     } catch (e) {
                       toast.error((e as Error).message);
                     }
-                  }}
-                >
-                  <Trash2 className="size-5" /> Remove
-                </Button>
-              }
-            />
-            {m.id && <ExpiryDateEditor key={`${m.id}-${m.expiry_date ?? ""}`} med={{ ...m, id: m.id }} />}
-            {m.id && <MedicineLookEditor med={{ ...m, id: m.id }} userId={user.id} />}
-            {m.id && <PillCounter id={m.id} count={m.pill_count ?? null} />}
-            {m.id && (
-              <div className="mt-3">
+                  }} />
+                </div>
+                <PillCounter id={m.id} count={m.pill_count ?? null} />
+                <ExpiryDateEditor key={`${m.id}-${m.expiry_date ?? ""}`} med={{ ...m, id: m.id }} />
                 <MedicineCategoryPicker value={medicineCategory(m)} disabled={categorySaving !== null}
                   label={`Category for ${medName(m)}`} onChange={async (category) => {
                     if (!m.id) return;
@@ -247,17 +251,31 @@ function CabinetPage() {
                       setCategorySaving(null);
                     }
                   }} />
-                <p className="mb-2 text-lg font-bold">Today's schedule</p>
-                <SlotPicker value={m.time_slots ?? []} onChange={async (slots) => {
-                  if (!m.id) return;
-                  try {
-                    await updateSlots(m.id, slots);
-                    qc.invalidateQueries({ queryKey: ["medicines"] });
-                  } catch (e) {
-                    toast.error((e as Error).message);
-                  }
-                }} />
-              </div>
+                <MedicineLookEditor med={{ ...m, id: m.id }} userId={user.id} />
+                <div className="flex flex-wrap gap-2 border-t-2 border-border pt-4">
+                  <Button size="lg" className="min-h-12 gap-2 text-base font-bold" onClick={() => setEditing(null)}>
+                    <Check className="size-5" /> Done
+                  </Button>
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="min-h-12 gap-2 border-2 border-destructive text-base font-bold text-destructive"
+                    onClick={async () => {
+                      if (!m.id) return;
+                      if (!confirm("Remove this medicine from your cabinet?")) return;
+                      try {
+                        await deleteMedicine(m.id, m.photo_path);
+                        setEditing(null);
+                        qc.invalidateQueries({ queryKey: ["medicines"] });
+                      } catch (e) {
+                        toast.error((e as Error).message);
+                      }
+                    }}
+                  >
+                    <Trash2 className="size-5" /> Remove medicine
+                  </Button>
+                </div>
+              </section>
             )}
           </div>
         ))}

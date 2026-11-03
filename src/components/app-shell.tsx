@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Phone, ScanLine, Archive, HeartPulse, UserRound, Info, Type, MapPin, LoaderCircle, CalendarClock, MapPinned, NotebookPen } from "lucide-react";
+import { Phone, ScanLine, Archive, HeartPulse, UserRound, Info, Type, MapPin, LoaderCircle, CalendarClock, MapPinned, NotebookPen, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { openEmergencyDialler } from "@/lib/emergency-call";
 
@@ -75,6 +76,7 @@ type EmergencyRegion = { country: string; number: string };
 export function EmergencyBanner() {
   const [region, setRegion] = useState<EmergencyRegion>({ country: "your region", number: "112" });
   const [locating, setLocating] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [locationMessage, setLocationMessage] = useState("Share your location, or pick your country, to show the correct local number.");
   const locationRequest = useRef(0);
 
@@ -165,56 +167,78 @@ export function EmergencyBanner() {
     );
   };
 
+  const regionCode = Object.keys(COUNTRY_NAMES).find((code) => COUNTRY_NAMES[code] === region.country) ?? "";
+
   return (
-    <div role="alert" className="bg-emergency text-emergency-foreground">
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-base font-bold">Emergency? Chest pain, trouble breathing, or collapse?</p>
-          <p className="mt-1 text-sm font-semibold">{locationMessage}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Choose your country for the emergency number"
-            className="min-h-12 rounded-md border-2 border-emergency-foreground bg-emergency px-2 text-base font-bold text-emergency-foreground"
-            value={Object.keys(COUNTRY_NAMES).find((code) => COUNTRY_NAMES[code] === region.country) ?? ""}
-            onChange={(e) => pickCountry(e.target.value)}
+    <div role="region" aria-label="Emergency call" className="bg-emergency text-emergency-foreground">
+      <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-2">
+        <Button asChild className="min-h-12 flex-1 bg-emergency-foreground px-4 text-lg font-bold text-emergency hover:bg-emergency-foreground/90">
+          <a
+            href={`tel:${region.number}`}
+            target="_top"
+            aria-label={`Call emergency services on ${region.number}`}
+            onClick={(event) => {
+              // Embedded browsers need a native top-level handoff. In Safari,
+              // explicitly open the phone URL in this same tap, without awaiting anything.
+              if (window.self !== window.top) return;
+              event.preventDefault();
+              openEmergencyDialler(region.number);
+            }}
           >
-            <option value="" disabled>
-              Country…
-            </option>
-            {Object.entries(COUNTRY_NAMES).map(([code, name]) => (
-              <option key={code} value={code}>
-                {name} ({EMERGENCY_NUMBERS[code]})
-              </option>
-            ))}
-          </select>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={locate}
-            disabled={locating}
-            className="min-h-12 border-emergency-foreground bg-emergency text-emergency-foreground hover:bg-emergency-foreground hover:text-emergency"
-          >
-            {locating ? <LoaderCircle className="animate-spin" aria-hidden /> : <MapPin aria-hidden />}
-            {locating ? "Locating…" : "Use my location"}
-          </Button>
-          <Button asChild className="min-h-12 bg-emergency-foreground px-4 text-lg font-bold text-emergency hover:bg-emergency-foreground/90">
-            <a
-              href={`tel:${region.number}`}
-              target="_top"
-              aria-label={`Call emergency services on ${region.number}`}
-              onClick={(event) => {
-                // Embedded browsers need a native top-level handoff. In Safari,
-                // explicitly open the phone URL in this same tap, without awaiting anything.
-                if (window.self !== window.top) return;
-                event.preventDefault();
-                openEmergencyDialler(region.number);
-              }}
+            <Phone aria-hidden /> Call Emergency · {region.number}
+          </a>
+        </Button>
+        <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
+          <SheetTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              aria-label={`Emergency number settings. Current region: ${region.country}`}
+              className="min-h-12 shrink-0 border-2 border-emergency-foreground bg-emergency px-3 font-bold text-emergency-foreground hover:bg-emergency-foreground hover:text-emergency"
             >
-              <Phone aria-hidden /> Call Emergency · {region.number}
-            </a>
-          </Button>
-        </div>
+              <Settings2 aria-hidden />
+              <span className="max-w-28 truncate">{regionCode || "Set country"}</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto rounded-t-2xl border-t-4 border-emergency pb-8">
+            <div className="mx-auto max-w-3xl space-y-4">
+              <SheetHeader className="text-left">
+                <SheetTitle className="font-display text-2xl font-bold">Emergency number</SheetTitle>
+                <SheetDescription className="text-base text-foreground">
+                  For chest pain, trouble breathing, or collapse, call straight away.
+                </SheetDescription>
+              </SheetHeader>
+              <p className="rounded-xl border-2 border-foreground/70 bg-muted p-3 text-lg font-semibold" aria-live="polite">
+                {locationMessage}
+              </p>
+              <label className="block space-y-1">
+                <span className="text-lg font-bold">Country</span>
+                <select
+                  aria-label="Choose your country for the emergency number"
+                  className="min-h-14 w-full rounded-xl border-2 border-foreground bg-card px-3 text-lg font-bold"
+                  value={regionCode}
+                  onChange={(e) => pickCountry(e.target.value)}
+                >
+                  <option value="" disabled>
+                    Choose country…
+                  </option>
+                  {Object.entries(COUNTRY_NAMES).map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {name} ({EMERGENCY_NUMBERS[code]})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button type="button" variant="outline" onClick={locate} disabled={locating} className="min-h-14 w-full border-2 border-foreground text-lg font-bold">
+                {locating ? <LoaderCircle className="animate-spin" aria-hidden /> : <MapPin aria-hidden />}
+                {locating ? "Locating…" : "Use my location"}
+              </Button>
+              <Button type="button" onClick={() => setSettingsOpen(false)} className="min-h-14 w-full text-lg font-bold">
+                Done · {region.country} {region.number}
+              </Button>
+            </div>
+          </SheetContent>
+        </Sheet>
       </div>
     </div>
   );

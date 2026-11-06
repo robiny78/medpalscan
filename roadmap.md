@@ -71,5 +71,5 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 - [x] Add view-only caregiver sharing with owner-chosen sections, invites and a caregiver view page.
 
 # Caregiver calendar reminders
-- [ ] Add adjustable, private 30-day calendar exports to the permitted shared medicine schedule.
-- [ ] Test export safeguards and verify caregiver export on desktop and phone without changing owner data.
+- [x] Add adjustable, private 30-day calendar exports to the permitted shared medicine schedule.
+- [x] Fifteen tests passed; actual signed-in shared view had no scheduled medicines and its empty state was verified. Browser-only populated schedule exported 60 private alerts with an adjusted time; desktop/phone controls fit without changing owner data. Actual phone import/sound requires device testing; existing bottom navigation overflows at 390px, outside this change.

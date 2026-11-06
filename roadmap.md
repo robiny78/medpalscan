@@ -1,4 +1,9 @@
 # Nearby care
+# Vercel AI reliability
+- [ ] Replace direct Gemini streaming with validated non-streaming responses and bounded model failover; preserve Lovable behavior.
+- [ ] Verify transient-error recovery, terminal-error safeguards and hosting regression tests.
+
+# Nearby care
 - [x] Add a Nearby tab listing clinics, hospitals, polyclinics and TCM clinics with opening hours and distance.
 - [x] Verify signed-in search, distance sorting and phone fit: all four types returned real nearest-first results near Toa Payoh; postal search for Jurong East worked; 8 tests passed; no phone overflow.
 

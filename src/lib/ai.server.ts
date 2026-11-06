@@ -130,8 +130,13 @@ async function geminiJsonOnce<T>(
       maxRetries: 0,
     });
     if (result.finishReason === "content-filter") throw new Error("The AI declined to analyse this.");
+    if (schema) {
+      // Structured answers may have no text; validate the actual object instead.
+      const output = result.output;
+      if (output === undefined || output === null) throw new Error("No output generated.");
+      return schema.parse(output);
+    }
     if (!result.text?.trim()) throw new Error("No output generated.");
-    if (schema) return schema.parse(result.output);
     const match = result.text.match(/\{[\s\S]*\}/);
     if (!match) throw new Error("The AI response could not be read. Please try again.");
     return JSON.parse(match[0]) as T;

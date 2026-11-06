@@ -1,4 +1,5 @@
 # Vercel AI reliability
+- [x] Correct schema-output detection: valid objects no longer require text; absent output retains bounded failover, malformed objects and refusals stay terminal. All 27 AI/hosting tests passed; live Vercel verification requires redeployment.
 - [x] Replace direct Gemini streaming with validated non-streaming responses and bounded model failover; preserve Lovable behavior. Retired Gemini 2.0 excluded.
 - [x] Verify transient-error recovery, terminal-error safeguards and hosting regression tests: 23 tests passed with simulated Google failures; live Vercel verification requires redeployment and is not claimed.
 

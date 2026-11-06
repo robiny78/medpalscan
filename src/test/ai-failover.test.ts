@@ -24,6 +24,31 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("direct Gemini failover", () => {
+  it("accepts validated structured output even when response text is empty", async () => {
+    mocks.generate.mockResolvedValueOnce({ ...success, text: "" });
+    await expect(aiJson("Read label", [], schema)).resolves.toEqual({ name: "Paracetamol" });
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+    expect(mocks.stream).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed structured output with empty text without switching models", async () => {
+    mocks.generate.mockResolvedValue({ ...success, text: "", output: { name: 12 } });
+    await expect(aiJson("Read label", [], schema)).rejects.toThrow();
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("recovers when structured output is absent even if text is present", async () => {
+    mocks.generate.mockResolvedValueOnce({ ...success, output: undefined }).mockResolvedValueOnce(success);
+    await expect(aiJson("Read label", [], schema)).resolves.toEqual(success.output);
+    expect(mocks.generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("still requires response text when no schema is supplied", async () => {
+    mocks.generate.mockResolvedValueOnce({ ...success, text: "" }).mockResolvedValueOnce(success);
+    await expect(aiJson("Read label", [])).resolves.toEqual(success.output);
+    expect(mocks.generate).toHaveBeenCalledTimes(2);
+  });
+
   it("uses non-streaming JSON and moves to a different model after high demand", async () => {
     mocks.generate.mockRejectedValueOnce({ statusCode: 503, message: "This model is currently experiencing high demand" }).mockResolvedValueOnce(success);
     await expect(aiJson("Read label", [], schema)).resolves.toEqual({ name: "Paracetamol" });

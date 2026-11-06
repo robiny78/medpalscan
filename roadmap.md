@@ -1,4 +1,5 @@
 # Vercel AI reliability
+- [ ] Correct schema-output detection and verify empty-text structured responses without changing Lovable transport.
 - [x] Replace direct Gemini streaming with validated non-streaming responses and bounded model failover; preserve Lovable behavior. Retired Gemini 2.0 excluded.
 - [x] Verify transient-error recovery, terminal-error safeguards and hosting regression tests: 23 tests passed with simulated Google failures; live Vercel verification requires redeployment and is not claimed.
 

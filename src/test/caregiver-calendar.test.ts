@@ -21,11 +21,11 @@ describe("Caregiver calendar copies", () => {
     expect(result.text).not.toContain("DTSTART:20990131");
     expect(result.text.match(/BEGIN:VALARM/g)).toHaveLength(60);
     expect(result.text).not.toContain("DTSTART:20990101T130000");
-    expect(view.medicines?.[0].time_slots).toEqual(["morning", "bedtime"]);
+    expect(view.medicines?.[0]?.time_slots).toEqual(["morning", "bedtime"]);
   });
   it("requires medicine permission even if a stale medicine payload exists", () => {
     expect(() => createCaregiverCalendar({ ...view, sections: ["doses"] }, "share-a", DEFAULT_REMINDERS, now)).toThrow("access is required");
-    expect(() => createCaregiverCalendar({ ...view, medicines: undefined }, "share-a", DEFAULT_REMINDERS, now)).toThrow("access is required");
+    expect(() => createCaregiverCalendar({ owner_email: view.owner_email, sections: ["medicines"] }, "share-a", DEFAULT_REMINDERS, now)).toThrow("access is required");
   });
   it("keeps patient and medicine names out of the file", () => {
     const result = createCaregiverCalendar(view, "share-a", DEFAULT_REMINDERS, now);

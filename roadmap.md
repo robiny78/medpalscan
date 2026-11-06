@@ -1,7 +1,6 @@
-# Nearby care
 # Vercel AI reliability
-- [ ] Replace direct Gemini streaming with validated non-streaming responses and bounded model failover; preserve Lovable behavior.
-- [ ] Verify transient-error recovery, terminal-error safeguards and hosting regression tests.
+- [x] Replace direct Gemini streaming with validated non-streaming responses and bounded model failover; preserve Lovable behavior. Retired Gemini 2.0 excluded.
+- [x] Verify transient-error recovery, terminal-error safeguards and hosting regression tests: 23 tests passed with simulated Google failures; live Vercel verification requires redeployment and is not claimed.
 
 # Nearby care
 - [x] Add a Nearby tab listing clinics, hospitals, polyclinics and TCM clinics with opening hours and distance.

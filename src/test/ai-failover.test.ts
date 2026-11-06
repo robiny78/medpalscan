@@ -32,7 +32,7 @@ describe("direct Gemini failover", () => {
     expect(models[0]).toBe("gemini-2.5-flash");
     expect(models[1]).not.toBe(models[0]);
     expect(mocks.stream).not.toHaveBeenCalled();
-    expect(mocks.generate.mock.calls[0][0]).toMatchObject({ maxRetries: 0, maxOutputTokens: 4000 });
+    expect(mocks.generate.mock.calls[0]?.[0]).toMatchObject({ maxRetries: 0, maxOutputTokens: 4000 });
   });
 
   it.each([

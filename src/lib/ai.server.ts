@@ -24,17 +24,6 @@ function createRunIdFetch() {
   return { fetch: fetchFn, getGatewayError: () => gatewayError };
 }
 
-function googleReason(body: string | undefined): string {
-  if (!body) return "";
-  try {
-    const j = JSON.parse(body.trim().replace(/^data:\s*/, ""));
-    const e = Array.isArray(j) ? j[0]?.error : j?.error;
-    return typeof e?.message === "string" ? e.message : "";
-  } catch {
-    return "";
-  }
-}
-
 function friendlyError(err: unknown): Error {
   // Walk the whole cause chain — the SDK often wraps gateway errors
   // (e.g. AI_NoOutputGeneratedError) and hides the real status inside.

@@ -20,8 +20,11 @@ const dateStamp = (d: Date) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(
 
 // Floating local times intentionally follow the receiving phone's calendar time zone.
 // Generic titles keep medicine names out of lock-screen notifications.
-export function createReminderCalendar(medicines: Medicine[], raw: ReminderSettings, now = new Date()) {
+export type CalendarMedicine = Pick<Medicine, "time_slots" | "expiry_date" | "in_cabinet">;
+
+export function createReminderCalendar(medicines: CalendarMedicine[], raw: ReminderSettings, now = new Date(), caregiverScheduleId?: string) {
   const settings = reminderSchema.parse(raw);
+  const uidPrefix = caregiverScheduleId ? `medpalscan-caregiver-${encodeURIComponent(caregiverScheduleId)}` : "medpalscan";
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MedPalScan//Medicine reminders//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
   let count = 0;
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -37,7 +40,7 @@ export function createReminderCalendar(medicines: Medicine[], raw: ReminderSetti
       if (!eligible) continue;
       const start = `${dateStamp(date)}T${pad(hour)}${pad(minute)}00`;
       const end = new Date(date.getTime() + 5 * 60000);
-      lines.push("BEGIN:VEVENT", `UID:medpalscan-${dateStamp(date)}-${slot.id}@calendar.medpalscan`, `DTSTAMP:${stamp}`, `DTSTART:${start}`, `DTEND:${dateStamp(end)}T${pad(end.getHours())}${pad(end.getMinutes())}00`, `SUMMARY:MedPalScan - ${slot.label} medicines`, "DESCRIPTION:Review your current Today schedule. Follow your prescriber's", " directions. Do not double-dose. This calendar copy does not sync.", "TRANSP:TRANSPARENT", "BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY", `DESCRIPTION:Review your ${slot.label.toLowerCase()} medicines`, "END:VALARM", "END:VEVENT");
+      lines.push("BEGIN:VEVENT", `UID:${uidPrefix}-${dateStamp(date)}-${slot.id}@calendar.medpalscan`, `DTSTAMP:${stamp}`, `DTSTART:${start}`, `DTEND:${dateStamp(end)}T${pad(end.getHours())}${pad(end.getMinutes())}00`, `SUMMARY:MedPalScan - ${caregiverScheduleId ? "Caregiving: " : ""}${slot.label} medicines`, ...(caregiverScheduleId ? ["DESCRIPTION:Review the shared medicine schedule in MedPalScan.", " Follow prescribed directions. Do not double-dose.", " This calendar copy does not sync or track missed doses."] : ["DESCRIPTION:Review your current Today schedule. Follow your prescriber's", " directions. Do not double-dose. This calendar copy does not sync."]), "TRANSP:TRANSPARENT", "BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY", `DESCRIPTION:Review ${caregiverScheduleId ? "the shared" : "your"} ${slot.label.toLowerCase()} medicines`, "END:VALARM", "END:VEVENT");
       count++;
     }
   }

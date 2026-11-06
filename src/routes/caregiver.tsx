@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft, CalendarCheck, HeartPulse, NotebookPen, Pill, ShieldAlert, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BmiResult } from "@/components/bmi-card";
+import { CaregiverReminders } from "@/components/caregiver-reminders";
 import { useAuth } from "@/hooks/use-auth";
 import { calculateBmi } from "@/lib/bmi";
 import { groupDosesByDate, loadCaregiverView, sectionLabel } from "@/lib/caregiver";
@@ -54,7 +55,10 @@ function Back() {
 function CaregiverPage() {
   const { user, loading } = useAuth();
   const { share } = Route.useSearch();
-  const q = useQuery({ queryKey: ["caregiver-view", user?.id, share], queryFn: () => loadCaregiverView(share!), enabled: !!user && !!share, retry: false });
+  const q = useQuery({ queryKey: ["caregiver-view", user?.id, share], queryFn: () => {
+    if (!share) throw new Error("A shared account is required.");
+    return loadCaregiverView(share);
+  }, enabled: !!user && !!share, retry: false });
   const today = localDateKey();
 
   if (loading) return <p className="text-xl">Loading…</p>;
@@ -88,7 +92,7 @@ function CaregiverPage() {
         <p className="mt-1 text-lg">View only. You can see: {v.sections.map(sectionLabel).filter(Boolean).join(", ")}.</p>
       </section>
 
-      {v.medicines && (
+      {v.sections.includes("medicines") && v.medicines && (
         <Section icon={<Pill className="size-7" aria-hidden />} title="Medicines and schedule">
           {v.medicines.length === 0 && <p className="text-lg">No medicines saved.</p>}
           <ul className="space-y-3">
@@ -113,6 +117,7 @@ function CaregiverPage() {
               );
             })}
           </ul>
+          <CaregiverReminders key={share} view={v} shareId={share} />
         </Section>
       )}
 

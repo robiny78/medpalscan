@@ -69,3 +69,7 @@ Eight tests passed. Signed-in cabinet read and condition selection verified; the
 # BMI and caregiver access
 - [x] Add BMI calculator with saved height and Singapore Asian classification to the Log tab.
 - [x] Add view-only caregiver sharing with owner-chosen sections, invites and a caregiver view page.
+
+# Caregiver calendar reminders
+- [ ] Add adjustable, private 30-day calendar exports to the permitted shared medicine schedule.
+- [ ] Test export safeguards and verify caregiver export on desktop and phone without changing owner data.

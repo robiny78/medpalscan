@@ -1,3 +1,7 @@
+# Vercel AI reliability
+- [x] Replace direct Gemini streaming with validated non-streaming responses and bounded model failover; preserve Lovable behavior. Retired Gemini 2.0 excluded.
+- [x] Verify transient-error recovery, terminal-error safeguards and hosting regression tests: 23 tests passed with simulated Google failures; live Vercel verification requires redeployment and is not claimed.
+
 # Nearby care
 - [x] Add a Nearby tab listing clinics, hospitals, polyclinics and TCM clinics with opening hours and distance.
 - [x] Verify signed-in search, distance sorting and phone fit: all four types returned real nearest-first results near Toa Payoh; postal search for Jurong East worked; 8 tests passed; no phone overflow.

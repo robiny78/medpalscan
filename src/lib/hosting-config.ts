@@ -6,8 +6,8 @@
 type Env = Record<string, string | undefined>;
 
 export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
-/** Tried in order when Google reports a model as not found. */
-export const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+/** Bounded direct-Google failover; retired Gemini 2.0/1.5 models are excluded. */
+export const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
 
 export type AiRoute =
   | { kind: "gemini"; apiKey: string; model: string; models: string[] }

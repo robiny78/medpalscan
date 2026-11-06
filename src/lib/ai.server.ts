@@ -1,5 +1,5 @@
 import { createOpenAI } from "@ai-sdk/openai";
-import { Output, streamText, type ModelMessage } from "ai";
+import { generateText, Output, streamText, type ModelMessage } from "ai";
 import type { z } from "zod";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createLovableAiGatewayRunIdFetch } from "./ai-run-id.server.ts";
@@ -48,14 +48,16 @@ function friendlyError(err: unknown): Error {
   }
   if (status === 402 || /payment_required|not enough credits|insufficient.*credits/i.test(detail))
     return new Error("The AI service is out of credits. Please ask the app owner to top up.");
+  if (/RESOURCE_EXHAUSTED|quota/i.test(detail))
+    return new Error("The Gemini key has run out of quota. Please check billing in Google AI Studio.");
   if (status === 429 || /rate.?limit|too many requests/i.test(detail))
     return new Error("Too many requests right now. Please wait a minute and try again.");
+  if (status === 503 || /high demand|overloaded|No output generated/i.test(detail))
+    return new Error("The AI service is busy right now. Please try again shortly. Your saved medicines are unchanged.");
   if ((status === 403 && /territory|region/i.test(detail)) || /prohibited.*territory/i.test(detail))
     return new Error("The photo reader isn't available from your current location right now. Please type the medicine name instead.");
   if (/SERVICE_DISABLED|has not been used in project|is disabled/i.test(detail))
     return new Error("The Gemini API is not enabled for this key. Please enable it in Google AI Studio / Google Cloud.");
-  if (/RESOURCE_EXHAUSTED|quota/i.test(detail))
-    return new Error("The Gemini key has run out of quota. Please check billing in Google AI Studio.");
   if (status === 403) return new Error("The AI service declined this request.");
   if (status === 401) return new Error("The photo reader is not configured correctly. Please contact the app owner.");
   if (status === 404) return new Error("The AI model is not available for this key. Please contact the app owner.");
@@ -80,28 +82,90 @@ function createErrorCaptureFetch() {
   return { fetch: fetchFn, getGatewayError: () => apiError };
 }
 
-/** Streams an AI call and returns parsed JSON from the final text. */
+/** Returns validated JSON; direct Gemini uses non-streaming HTTP, Lovable keeps its existing transport. */
 export async function aiJson<T>(system: string, messages: ModelMessage[], schema?: z.ZodType<T>): Promise<T> {
   // Self-hosted deployments (e.g. Vercel) set a Gemini key; Lovable hosting uses the built-in gateway.
   const route = selectAiRoute(process.env);
   if (route.kind === "none") throw friendlyError(new Error("AI is not configured."));
   if (route.kind === "gemini") {
-    // Try the configured model, then fallbacks if Google says a model doesn't exist.
+    // At most one request per model. Never fail over across providers or bypass refusals.
     let lastErr: unknown;
     for (const model of route.models) {
       try {
         return await aiJsonOnce<T>({ ...route, model }, system, messages, schema);
       } catch (err) {
         lastErr = err;
-        if (!(err instanceof ModelNotFound)) throw err;
+        if (!(err instanceof RecoverableGeminiError)) throw err;
       }
     }
-    throw friendlyError({ statusCode: 404, message: String((lastErr as Error)?.message ?? "") });
+    if (lastErr instanceof RecoverableGeminiError) throw lastErr.friendly;
+    throw friendlyError(lastErr);
   }
   return aiJsonOnce<T>(route, system, messages, schema);
 }
 
-class ModelNotFound extends Error {}
+class RecoverableGeminiError extends Error {
+  constructor(readonly friendly: Error) { super(friendly.message); }
+}
+
+function geminiFailureDetails(err: unknown, captured?: GatewayError) {
+  let status = captured?.status;
+  let detail = captured?.body ?? "";
+  const seen = new Set<unknown>();
+  let current = err;
+  while (current && typeof current === "object" && !seen.has(current)) {
+    seen.add(current);
+    const cause = current as { statusCode?: number; responseBody?: string; message?: string; cause?: unknown };
+    status ??= cause.statusCode;
+    detail += ` ${cause.message ?? ""} ${cause.responseBody ?? ""}`;
+    current = cause.cause;
+  }
+  return { status, detail };
+}
+
+async function geminiJsonOnce<T>(
+  route: Extract<ReturnType<typeof selectAiRoute>, { kind: "gemini" }>,
+  system: string,
+  messages: ModelMessage[],
+  schema?: z.ZodType<T>,
+): Promise<T> {
+  const capture = createErrorCaptureFetch();
+  const google = createGoogleGenerativeAI({ apiKey: route.apiKey, fetch: capture.fetch });
+  try {
+    const result = await generateText({
+      model: google(route.model),
+      instructions: `${system}\nAlways answer in JSON.`,
+      messages,
+      ...(schema ? { output: Output.object({ schema }) } : {}),
+      maxOutputTokens: 4000,
+      maxRetries: 0,
+    });
+    if (result.finishReason === "content-filter") throw new Error("The AI declined to analyse this.");
+    if (!result.text?.trim()) throw new Error("No output generated.");
+    if (schema) return schema.parse(result.output);
+    const match = result.text.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error("The AI response could not be read. Please try again.");
+    return JSON.parse(match[0]) as T;
+  } catch (err) {
+    // Do not log prompts, health data, provider bodies or credentials.
+    const captured = capture.getGatewayError();
+    const { status, detail } = geminiFailureDetails(err, captured);
+    const refused = /declined to analyse|content.filter|SAFETY|PROHIBITED_CONTENT|BLOCKLIST|RECITATION/i.test(detail);
+    if (refused) throw new Error("The AI declined to analyse this.");
+    const friendly = friendlyError({ statusCode: status, message: detail });
+    // Quota and configuration failures affect every model; unknown network outcomes
+    // and malformed medical JSON are also terminal, not automatic replays.
+    const terminal = /quota|RESOURCE_EXHAUSTED|API_KEY_INVALID|SERVICE_DISABLED|permission|billing/i.test(detail)
+      || status === 400 || status === 401 || status === 402 || status === 403;
+    const recoverable = !terminal && (
+      status === 404 || status === 429 || status === 503
+      || /high demand|overloaded|No output generated/i.test(detail)
+    );
+    console.error("Gemini call failed", { model: route.model, status, recoverable });
+    if (recoverable) throw new RecoverableGeminiError(friendly);
+    throw friendly;
+  }
+}
 
 async function aiJsonOnce<T>(
   route: Exclude<ReturnType<typeof selectAiRoute>, { kind: "none" }>,
@@ -109,24 +173,12 @@ async function aiJsonOnce<T>(
   messages: ModelMessage[],
   schema?: z.ZodType<T>,
 ): Promise<T> {
+  if (route.kind === "gemini") return geminiJsonOnce(route, system, messages, schema);
   const instructions = `${system}\nAlways answer in JSON.`;
   const output = schema ? { output: Output.object({ schema }) } : {};
   let gw: { getGatewayError: () => GatewayError | undefined };
   let run: () => ReturnType<typeof streamText>;
-  if (route.kind === "gemini") {
-    const capture = createErrorCaptureFetch();
-    gw = capture;
-    const google = createGoogleGenerativeAI({ apiKey: route.apiKey, fetch: capture.fetch });
-    run = () =>
-      streamText({
-        model: google(route.model),
-        instructions,
-        messages,
-        ...output,
-        maxOutputTokens: 4000,
-        maxRetries: 0,
-      });
-  } else {
+  {
     const apiKey = route.apiKey;
     const tracking = createRunIdFetch();
     gw = tracking;
@@ -168,16 +220,10 @@ async function aiJsonOnce<T>(
   } catch (err) {
     console.error("AI call failed", err);
     const gatewayError = gw.getGatewayError();
-    if (gatewayError?.status === 404 && route.kind === "gemini") throw new ModelNotFound(gatewayError.body.slice(0, 300));
     if (err instanceof Error && err.message === "The AI declined to analyse this.") throw err;
     const friendly = gatewayError
       ? friendlyError({ statusCode: gatewayError.status, responseBody: gatewayError.body })
       : friendlyError(err);
-    // Self-hosted (Gemini) only: show Google's own reason so the owner can fix setup.
-    if (route.kind === "gemini") {
-      const reason = googleReason(gatewayError?.body) || (err instanceof Error ? err.message : "");
-      if (reason) friendly.message += ` (Google says: ${reason.slice(0, 200)})`;
-    }
     throw friendly;
   }
   if (!text?.trim()) {

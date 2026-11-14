@@ -51,7 +51,7 @@ function friendlyError(err: unknown): Error {
   if (status === 401) return new Error("The photo reader is not configured correctly. Please contact the app owner.");
   if (status === 404) return new Error("The AI model is not available for this key. Please contact the app owner.");
   if (/AI is not configured/i.test(detail))
-    return new Error("AI is not set up on this site. Please add a Gemini API key and redeploy.");
+    return new Error("AI is not set up on this site. Please add a server-side AI API key and redeploy.");
   return new Error("The AI analysis could not be completed. Please try again or type the medicine name.");
 }
 
@@ -71,9 +71,9 @@ function createErrorCaptureFetch() {
   return { fetch: fetchFn, getGatewayError: () => apiError };
 }
 
-/** Returns validated JSON; direct Gemini uses non-streaming HTTP, Lovable keeps its existing transport. */
+/** Direct providers use non-streaming HTTP; Lovable keeps its existing transport. */
 export async function aiJson<T>(system: string, messages: ModelMessage[], schema?: z.ZodType<T>): Promise<T> {
-  // Self-hosted deployments (e.g. Vercel) set a Gemini key; Lovable hosting uses the built-in gateway.
+  // Vercel can set an OpenRouter or Gemini key; Lovable retains its gateway.
   const route = selectAiRoute(process.env);
   if (route.kind === "none") throw friendlyError(new Error("AI is not configured."));
   if (route.kind === "gemini") {
@@ -168,6 +168,7 @@ async function aiJsonOnce<T>(
   schema?: z.ZodType<T>,
 ): Promise<T> {
   if (route.kind === "gemini") return geminiJsonOnce(route, system, messages, schema);
+  if (route.kind === "openrouter") return openrouterJsonOnce(route, system, messages, schema);
   const instructions = `${system}\nAlways answer in JSON.`;
   const output = schema ? { output: Output.object({ schema }) } : {};
   let gw: { getGatewayError: () => GatewayError | undefined };
@@ -229,5 +230,59 @@ async function aiJsonOnce<T>(
     return JSON.parse(match[0]) as T;
   } catch {
     throw new Error("The AI response could not be read. Please try again.");
+  }
+}
+
+async function openrouterJsonOnce<T>(
+  route: Extract<ReturnType<typeof selectAiRoute>, { kind: "openrouter" }>,
+  system: string,
+  messages: ModelMessage[],
+  schema?: z.ZodType<T>,
+): Promise<T> {
+  const capture = createErrorCaptureFetch();
+  const provider = createOpenAI({
+    baseURL: "https://openrouter.ai/api/v1",
+    apiKey: route.apiKey,
+    fetch: capture.fetch,
+  });
+  try {
+    const result = await generateText({
+      // OpenRouter implements Chat Completions, not OpenAI's Responses API.
+      model: provider.chat(route.model),
+      system: `${system}\nAlways answer in JSON.`,
+      messages,
+      ...(schema ? { output: Output.object({ schema }) } : {}),
+      maxOutputTokens: 4000,
+      maxRetries: 0,
+    });
+    const captured = capture.getGatewayError();
+    if (captured) throw { statusCode: captured.status, responseBody: captured.body };
+    if (result.finishReason === "content-filter") throw new Error("The AI declined to analyse this.");
+    if (schema) {
+      const output = result.output;
+      if (output === undefined || output === null) throw new Error("No output generated.");
+      return schema.parse(output);
+    }
+    if (!result.text?.trim()) throw new Error("No output generated.");
+    const match = result.text.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error("The AI response could not be read.");
+    return JSON.parse(match[0]) as T;
+  } catch (err) {
+    const { status, detail } = geminiFailureDetails(err, capture.getGatewayError());
+    // Log only safe diagnostics, never photos, health details, keys or raw responses.
+    console.error("OpenRouter call failed", { model: route.model, status });
+    if (/declined to analyse|content.filter|SAFETY|PROHIBITED_CONTENT|BLOCKLIST|RECITATION/i.test(detail))
+      throw new Error("The AI declined to analyse this.");
+    if (status === 402 || /insufficient.*credits/i.test(detail))
+      throw new Error("OpenRouter has insufficient credits for this request. Please ask the app owner to check OpenRouter billing.");
+    if (status === 401)
+      throw new Error("The OpenRouter key is invalid or missing. Please ask the app owner to check the Vercel settings and redeploy.");
+    if (status === 403)
+      throw new Error("OpenRouter declined this request. Please ask the app owner to check model access and key permissions.");
+    if (status === 404)
+      throw new Error("The selected OpenRouter model is unavailable. Please ask the app owner to check OPENROUTER_MODEL and redeploy.");
+    if (/quota|RESOURCE_EXHAUSTED/i.test(detail))
+      throw new Error("The OpenRouter service has reached a usage limit. Please ask the app owner to check OpenRouter usage.");
+    throw friendlyError({ statusCode: status, message: detail });
   }
 }

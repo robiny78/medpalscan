@@ -1,15 +1,17 @@
 /**
  * Chooses which AI / maps route the server uses from environment variables.
  * Lovable hosting has only LOVABLE_API_KEY, so it keeps the built-in gateway.
- * Self-hosting (e.g. Vercel) sets a Gemini key and talks to Google directly.
+ * Self-hosting (e.g. Vercel) prefers a server-only OpenRouter key, then Gemini.
  */
 type Env = Record<string, string | undefined>;
 
 export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 /** Bounded direct-Google failover; retired Gemini 2.0/1.5 models are excluded. */
 export const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+export const DEFAULT_OPENROUTER_MODEL = "google/gemini-2.5-flash";
 
 export type AiRoute =
+  | { kind: "openrouter"; apiKey: string; model: string }
   | { kind: "gemini"; apiKey: string; model: string; models: string[] }
   | { kind: "lovable"; apiKey: string }
   | { kind: "none" };
@@ -24,6 +26,14 @@ const GEMINI_KEY_NAMES = [
 ];
 
 export function selectAiRoute(env: Env): AiRoute {
+  const openrouter = clean(env["OPENROUTER_API_KEY"]);
+  if (openrouter) {
+    return {
+      kind: "openrouter",
+      apiKey: openrouter,
+      model: clean(env["OPENROUTER_MODEL"]) || DEFAULT_OPENROUTER_MODEL,
+    };
+  }
   const gemini = GEMINI_KEY_NAMES.map((k) => clean(env[k])).find(Boolean);
   if (gemini) {
     const model = clean(env["GEMINI_MODEL"]) || clean(env["VITE_GEMINI_MODEL"]) || DEFAULT_GEMINI_MODEL;

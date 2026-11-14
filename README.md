@@ -25,6 +25,24 @@ This project was built with [Lovable](https://lovable.dev).
 
 **Live app**: https://medpalscan.lovable.app
 
+## Vercel with OpenRouter
+
+The same codebase supports OpenRouter for all existing AI features: medicine photos and typed names, symptom checks, supplementary interaction checks, appointment photos, and expiry explanations. Saved records, the deterministic health report, and medical safeguards are unchanged.
+
+In Vercel → Settings → Environment Variables, set for Production (and Preview if used):
+
+| Name | Value |
+| --- | --- |
+| `OPENROUTER_API_KEY` | Your private OpenRouter key; server-only, never prefix with `VITE_` |
+| `OPENROUTER_MODEL` | Optional; defaults to `google/gemini-2.5-flash`, verified to support images and structured output |
+| `NITRO_PRESET` | `vercel` |
+
+Retain the existing backend connection variables and `GOOGLE_MAPS_API_KEY`; OpenRouter does not replace Maps or account storage. A nonempty `OPENROUTER_API_KEY` takes priority over old Gemini settings, so `GEMINI_MODEL` is ignored on that deployment. Without an OpenRouter key, the existing Gemini / Lovable selection remains unchanged. Do not add the Vercel OpenRouter key to Lovable unless you intend to change Lovable's provider too.
+
+Deploy the latest GitHub commit after saving variables; existing deployments do not pick up new settings. Use the existing Vite build command with Vercel's Nitro output (not a static-only `dist` deployment). Test a typed medicine, a clear medicine photo, Symptoms and Ask AI on an existing cabinet medicine. API credits, model access, provider availability and Vercel function limits still apply; success is not guaranteed by failover. OpenRouter uses one non-streaming call per action and does not retry medical refusals or silently switch to another AI provider.
+
+Photos and submitted health information are processed by OpenRouter and its selected model provider; review their privacy/data-use policies before public use. Never put API keys in source code, browser variables or committed environment files.
+
 ## Build with Lovable
 
 Continue developing this project in the [Lovable editor](https://lovable.dev/projects/d41b46b1-4c23-4bab-b29d-30343e0e3483).

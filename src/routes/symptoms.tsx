@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { useSessionState } from "@/hooks/use-session-state";
 import { Mic, Loader2, ShieldAlert, Siren, Stethoscope, HeartHandshake, HeartPulse } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -51,13 +52,20 @@ function SymptomsPage() {
   const profile = useConditionProfile(user?.id);
   const conditionIds = profile.data?.conditions ?? [];
   const conditionLabels = conditionIds.map(conditionLabel).filter((l): l is string => !!l);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [quickCondition, setQuickCondition] = useState<QuickCondition | null>(null);
-  const [details, setDetails] = useState("");
+  const [picked, setPicked] = useSessionState<string[]>("symptoms:picked", []);
+  const [quickCondition, setQuickCondition] = useSessionState<QuickCondition | null>("symptoms:quick", null);
+  const [details, setDetails] = useSessionState("symptoms:details", "");
   const [listening, setListening] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [res, setRes] = useState<SymptomAnalysis | null>(null);
+  const [res, setRes] = useSessionState<SymptomAnalysis | null>("symptoms:result", null);
+  const [reportOpen, setReportOpen] = useSessionState("symptoms:reportOpen", false);
   const recRef = useRef<SR | null>(null);
+  const hasAnything = picked.length > 0 || !!details.trim() || !!res || reportOpen || !!quickCondition;
+  function clearAll() {
+    if (!window.confirm("Clear all symptoms, the summary and the health report on this page? Your saved illnesses, log and medicines are not affected.")) return;
+    setPicked([]); setDetails(""); setRes(null); setReportOpen(false); setQuickCondition(null);
+    toast.success("Symptoms page cleared");
+  }
 
   const noneKey = (title: string) => `No ${title.toLowerCase()} symptoms`;
   function selectQuickCondition(condition: QuickCondition | null) {
@@ -207,6 +215,12 @@ function SymptomsPage() {
         </p>
       )}
 
+      {hasAnything && (
+        <Button type="button" variant="outline" size="lg" className="min-h-14 w-full border-2 text-lg font-bold" onClick={clearAll}>
+          Clear all and start again
+        </Button>
+      )}
+
       <Button size="lg" className="min-h-16 w-full text-xl font-bold" onClick={analyse} disabled={loading || (!picked.length && !details.trim())}>
         {loading ? (
           <>
@@ -279,7 +293,7 @@ function SymptomsPage() {
       )}
 
       {user ? (
-        <HealthReport userId={user.id} symptoms={picked} details={details} lastCheck={res} />
+        <HealthReport userId={user.id} symptoms={picked} details={details} lastCheck={res} open={reportOpen} onOpenChange={setReportOpen} />
       ) : (
         <p className="rounded-xl bg-muted p-4 text-lg">
           <Link to="/account" className="font-bold text-primary underline">Sign in</Link> to create a health report from your symptoms, daily log and medicines.

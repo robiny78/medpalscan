@@ -45,10 +45,12 @@ const LEVEL_STYLE: Record<ReportLevel, string> = {
 const LEVEL_BADGE: Record<ReportLevel, string> = { urgent: "Urgent", see_doctor: "See a doctor", mention: "Mention", monitor: "Note" };
 const LEVEL_ICON = { urgent: Siren, see_doctor: Stethoscope, mention: ClipboardList, monitor: HeartHandshake } as const;
 
-type Props = { userId: string; symptoms: string[]; details: string; lastCheck: SymptomAnalysis | null };
+type Props = { userId: string; symptoms: string[]; details: string; lastCheck: SymptomAnalysis | null; open?: boolean; onOpenChange?: (open: boolean) => void };
 
 export function HealthReport(props: Props) {
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = props.open ?? localOpen;
+  const setOpen = props.onOpenChange ?? setLocalOpen;
   return (
     <section aria-labelledby="report-title" className="rounded-2xl border-2 border-foreground/80 bg-card p-5 shadow-[var(--shadow-card)]">
       <h2 id="report-title" className="flex items-center gap-3 text-3xl font-bold">

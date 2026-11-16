@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
-- Account video calling opens a validated WhatsApp click-to-chat phone link only on an explicit tap; numbers are not persisted, calls start manually inside WhatsApp, and no health data or caregiver permissions transfer — avoids automatic camera activation and misleading call/access guarantees.
+- Account video calling opens a validated WhatsApp click-to-chat phone link only on an explicit tap; contact selection requests only tel for one chosen contact in supported secure top-level browsers, with manual entry/WhatsApp app fallback elsewhere; numbers are not persisted, calls start manually inside WhatsApp, and no health data or caregiver permissions transfer — avoids address-book collection, automatic camera activation and misleading call/access guarantees.
 - Medicine categories are schema-validated scan suggestions from label evidence, editable in review and Cabinet; uncertain items stay uncategorized, and filters never narrow safety checks — avoids hiding cross-category risks.
 - Today reminders are user-owned cloud preferences exported as finite ICS files with local times and generic titles; copies don't sync — portable and private on lock screens.
 - Healthcare portals: fixed official shortcuts plus user-owned saved links (secure URLs, user-scoped); never collect provider credentials or embed sign-in pages — preserves provider authentication.

@@ -4,6 +4,8 @@
 - [ ] Live Vercel OpenRouter verification — requires the user's Vercel redeployment and key; no OpenRouter key is available locally.
 
 # Direct video launcher
+- [x] Add opt-in single-contact phone selection, multiple-number choice and manual/WhatsApp fallback for unsupported browsers; retain no contact storage and explicit chat opening.
+- [x] Twenty-one WhatsApp tests passed; signed-in Account verified unsupported-browser fallback, simulated single-contact/multiple-number selection, explicit correct chat URL, phone section fit and clearing on reload. Physical phone contact picker and two-person calling require device testing.
 - [x] Replace Jitsi with an Account WhatsApp click-to-chat launcher, validated international phone entry and no medical-data transfer or stored numbers.
 - [x] Thirteen tests passed; signed-in Account validated the intended WhatsApp URL on explicit tap, blocked invalid numbers, cleared the number on reload and fit desktop/phone widths. Actual two-person WhatsApp video calling requires real-device testing.
 

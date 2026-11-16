@@ -4,8 +4,8 @@
 - [ ] Live Vercel OpenRouter verification — requires the user's Vercel redeployment and key; no OpenRouter key is available locally.
 
 # Direct video launcher
-- [x] Add an Account video launcher with random Jitsi rooms, sharing/copying and invited-room joining, without camera activation or medical-data transfer.
-- [x] Seventeen launcher/caregiver tests passed; signed-in Account launch, copy and same-room joining verified on desktop and phone widths without changing health records. External Jitsi sign-in, camera permissions and actual two-person calling require real-device testing.
+- [x] Replace Jitsi with an Account WhatsApp click-to-chat launcher, validated international phone entry and no medical-data transfer or stored numbers.
+- [x] Thirteen tests passed; signed-in Account validated the intended WhatsApp URL on explicit tap, blocked invalid numbers, cleared the number on reload and fit desktop/phone widths. Actual two-person WhatsApp video calling requires real-device testing.
 
 # Vercel AI reliability
 - [x] Correct schema-output detection: valid objects no longer require text; absent output retains bounded failover, malformed objects and refusals stay terminal. All 27 AI/hosting tests passed; live Vercel verification requires redeployment.

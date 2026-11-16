@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { HealthcarePortals } from "@/components/healthcare-portals";
 import { SocialSignIn } from "@/components/social-sign-in";
 import { CaregiverSharing, SharedWithMeList } from "@/components/caregiver-sharing";
+import { VideoLauncher } from "@/components/video-launcher";
 
 export const Route = createFileRoute("/account")({
   head: () => ({
@@ -50,6 +51,7 @@ function AccountPage() {
         </Button>
         <SharedWithMeList userId={user.id} />
         <CaregiverSharing userId={user.id} email={user.email ?? ""} />
+        <VideoLauncher />
         <HealthcarePortals userId={user.id} />
       </div>
     );

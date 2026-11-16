@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Account video calls are browser-only Jitsi launchers with random session-only room links, explicit taps and strict HTTPS invitation validation; external calls never inherit caregiver permissions or attach health data — avoids camera surveillance and misleading access guarantees.
 - Medicine categories are schema-validated scan suggestions from label evidence, editable in review and Cabinet; uncertain items stay uncategorized, and filters never narrow safety checks — avoids hiding cross-category risks.
 - Today reminders are user-owned cloud preferences exported as finite ICS files with local times and generic titles; copies don't sync — portable and private on lock screens.
 - Healthcare portals: fixed official shortcuts plus user-owned saved links (secure URLs, user-scoped); never collect provider credentials or embed sign-in pages — preserves provider authentication.

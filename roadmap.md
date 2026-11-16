@@ -3,6 +3,10 @@
 - [x] Verify OpenRouter transport, schema handling, safe error messages and hosting regressions — 78 targeted tests passed, including real SDK requests against simulated OpenRouter responses; preview build OK.
 - [ ] Live Vercel OpenRouter verification — requires the user's Vercel redeployment and key; no OpenRouter key is available locally.
 
+# Direct video launcher
+- [x] Add an Account video launcher with random Jitsi rooms, sharing/copying and invited-room joining, without camera activation or medical-data transfer.
+- [x] Seventeen launcher/caregiver tests passed; signed-in Account launch, copy and same-room joining verified on desktop and phone widths without changing health records. External Jitsi sign-in, camera permissions and actual two-person calling require real-device testing.
+
 # Vercel AI reliability
 - [x] Correct schema-output detection: valid objects no longer require text; absent output retains bounded failover, malformed objects and refusals stay terminal. All 27 AI/hosting tests passed; live Vercel verification requires redeployment.
 - [x] Replace direct Gemini streaming with validated non-streaming responses and bounded model failover; preserve Lovable behavior. Retired Gemini 2.0 excluded.

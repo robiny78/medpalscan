@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- OpenRouter requests share fixed application attribution headers; 401/404 logs include only credential-redacted upstream error messages and return the generic busy error — diagnoses deployment faults without exposing secrets or changing confirmation flows.
 - Account video calling opens a validated WhatsApp click-to-chat phone link only on an explicit tap; contact selection requests only tel for one chosen contact in supported secure top-level browsers, with manual entry/WhatsApp app fallback elsewhere; numbers are not persisted, calls start manually inside WhatsApp, and no health data or caregiver permissions transfer — avoids address-book collection, automatic camera activation and misleading call/access guarantees.
 - Medicine categories are schema-validated scan suggestions from label evidence, editable in review and Cabinet; uncertain items stay uncategorized, and filters never narrow safety checks — avoids hiding cross-category risks.
 - Today reminders are user-owned cloud preferences exported as finite ICS files with local times and generic titles; copies don't sync — portable and private on lock screens.

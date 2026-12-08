@@ -243,6 +243,11 @@ async function openrouterJsonOnce<T>(
   const provider = createOpenAI({
     baseURL: "https://openrouter.ai/api/v1",
     apiKey: route.apiKey,
+    headers: {
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://medpalscan.vercel.app",
+      "X-Title": "MedPalScan",
+    },
     fetch: capture.fetch,
   });
   try {
@@ -268,19 +273,40 @@ async function openrouterJsonOnce<T>(
     if (!match) throw new Error("The AI response could not be read.");
     return JSON.parse(match[0]) as T;
   } catch (err) {
-    const { status, detail } = geminiFailureDetails(err, capture.getGatewayError());
-    // Log only safe diagnostics, never photos, health details, keys or raw responses.
-    console.error("OpenRouter call failed", { model: route.model, status });
+    const captured = capture.getGatewayError();
+    const { status, detail } = geminiFailureDetails(err, captured);
+    // Extract only the upstream error message, never request bodies or SDK errors
+    // (which can contain the photo/prompt). Redact credentials even if echoed.
+    let upstreamMessage: string | undefined;
+    if ((status === 401 || status === 404) && captured) {
+      try {
+        const body: unknown = JSON.parse(captured.body);
+        if (body && typeof body === "object" && "error" in body) {
+          const error = body.error;
+          if (error && typeof error === "object" && "message" in error && typeof error.message === "string") {
+            upstreamMessage = error.message;
+          }
+        }
+      } catch {
+        // Non-JSON errors may be plain text or an HTML proxy response.
+        if (!captured.body.trim().startsWith("<")) upstreamMessage = captured.body;
+      }
+      upstreamMessage = upstreamMessage?.split(route.apiKey).join("[REDACTED]")
+        .replace(/Bearer\s+[^\s"'<>]+/gi, "Bearer [REDACTED]")
+        .replace(/sk-or-[a-z0-9_-]+/gi, "[REDACTED]");
+    }
+    console.error("OpenRouter call failed", {
+      model: route.model, status,
+      ...(upstreamMessage !== undefined ? { upstreamMessage } : {}),
+    });
+    if (status === 401 || status === 404)
+      throw new Error("The AI service is busy right now. Please try again shortly. Your saved medicines are unchanged.");
     if (/declined to analyse|content.filter|SAFETY|PROHIBITED_CONTENT|BLOCKLIST|RECITATION/i.test(detail))
       throw new Error("The AI declined to analyse this.");
     if (status === 402 || /insufficient.*credits/i.test(detail))
       throw new Error("OpenRouter has insufficient credits for this request. Please ask the app owner to check OpenRouter billing.");
-    if (status === 401)
-      throw new Error("The OpenRouter key is invalid or missing. Please ask the app owner to check the Vercel settings and redeploy.");
     if (status === 403)
       throw new Error("OpenRouter declined this request. Please ask the app owner to check model access and key permissions.");
-    if (status === 404)
-      throw new Error("The selected OpenRouter model is unavailable. Please ask the app owner to check OPENROUTER_MODEL and redeploy.");
     if (/quota|RESOURCE_EXHAUSTED/i.test(detail))
       throw new Error("The OpenRouter service has reached a usage limit. Please ask the app owner to check OpenRouter usage.");
     throw friendlyError({ statusCode: status, message: detail });

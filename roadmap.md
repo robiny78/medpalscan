@@ -1,4 +1,6 @@
 # OpenRouter on Vercel
+- [x] Review Scan and Cabinet Ask AI: retain trimmed server-only key/model defaults and existing schemas/confirmation flow; add required attribution headers and credential-safe 401/404 upstream logging with friendly errors.
+- [x] Verify updated OpenRouter transport and both real validated handlers against simulated upstream responses: 70 regression tests passed; preview build OK; frontend and confirmation flow unchanged. Live OpenRouter/Vercel verification remains blocked by unavailable deployment credentials and redeployment.
 - [x] Add server-only OpenRouter selection and non-streaming text/photo analysis while preserving Lovable and Gemini paths.
 - [x] Verify OpenRouter transport, schema handling, safe error messages and hosting regressions — 78 targeted tests passed, including real SDK requests against simulated OpenRouter responses; preview build OK.
 - [ ] Live Vercel OpenRouter verification — requires the user's Vercel redeployment and key; no OpenRouter key is available locally.

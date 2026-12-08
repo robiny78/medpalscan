@@ -20,6 +20,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           height_cm: number
           updated_at?: string
@@ -43,6 +44,7 @@ export type Database = {
           purpose: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           appointment_date: string
           appointment_time?: string | null
@@ -74,6 +76,7 @@ export type Database = {
           owner_id: string
           sections: string[]
         }
+        ComputedFields: never
         Insert: {
           caregiver_email: string
           created_at?: string
@@ -99,6 +102,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           advice: string
           created_at?: string
@@ -123,6 +127,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           dose_date: string
           id?: string
@@ -162,6 +167,7 @@ export type Database = {
           user_id: string
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           headache?: number | null
           id?: string
@@ -192,6 +198,7 @@ export type Database = {
           url: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -217,6 +224,7 @@ export type Database = {
           morning: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           afternoon?: string
           bedtime?: string
@@ -261,6 +269,7 @@ export type Database = {
           user_id: string
           warnings: string[]
         }
+        ComputedFields: never
         Insert: {
           active_ingredients?: string[]
           brand_name?: string | null
@@ -320,6 +329,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           conditions?: string[]
           other_notes?: string | null
@@ -343,6 +353,7 @@ export type Database = {
           question: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           answered?: boolean
           answered_at?: string | null
@@ -368,9 +379,9 @@ export type Database = {
     Functions: {
       caregiver_view: { Args: { _share_id: string }; Returns: Json }
       leave_caregiver_share: { Args: { _share_id: string }; Returns: undefined }
-      my_verified_email: { Args: never; Returns: string }
+      my_verified_email: { Args: Record<PropertyKey, never>; Returns: string }
       shared_with_me: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           owner_email: string

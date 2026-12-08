@@ -3,7 +3,7 @@
 - [x] Verify updated OpenRouter transport and both real validated handlers against simulated upstream responses: 70 regression tests passed; preview build OK; frontend and confirmation flow unchanged. Live OpenRouter/Vercel verification remains blocked by unavailable deployment credentials and redeployment.
 - [x] Add server-only OpenRouter selection and non-streaming text/photo analysis while preserving Lovable and Gemini paths.
 - [x] Verify OpenRouter transport, schema handling, safe error messages and hosting regressions — 78 targeted tests passed, including real SDK requests against simulated OpenRouter responses; preview build OK.
-- [ ] Live Vercel OpenRouter verification — requires the user's Vercel redeployment and key; no OpenRouter key is available locally.
+- [ ] Live Vercel OpenRouter success verification — user confirmed redeployment; on 2026-12-08 both real uploaded-image Scan and authenticated Cabinet Ask AI returned the busy error. Separate test account used; its one medicine was deleted and absence verified. Blocked on Vercel's server-side OpenRouter status/upstreamMessage log to distinguish configuration/model errors from capacity failures; no deployment access or provider key available locally.
 
 # Direct video launcher
 - [x] Add opt-in single-contact phone selection, multiple-number choice and manual/WhatsApp fallback for unsupported browsers; retain no contact storage and explicit chat opening.
